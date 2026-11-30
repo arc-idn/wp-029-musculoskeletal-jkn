@@ -1,0 +1,89 @@
+# Data {#sec-data}
+
+## Source and sample {#sec-data-source}
+
+**The analysis uses the regular sample of the BPJS Kesehatan Sample Data, a household sample of about one per cent of JKN members. Claims cover 1 January 2015 to 31 December 2024.** The sample is a stratified draw of households from the national membership register. The sample release includes a participant file, a capitated primary-care file, a referral file, a non-capitated primary-care file and a subset of secondary diagnoses, linked by participant number [@fatimah2025]. The participant file contains `r N$n_member$text` participants and combines seven editions, with entries labelled by the sample edition in which the participant appears. Households are the sampling units, and the released household identifier allows design-based inference. The release provides neither a primary sampling unit nor a stratum identifier, so the analysis treats the design as a one-stage cluster sample of households, using the released weight without post-stratification.
+
+## Cohort {#sec-data-cohort}
+
+**A patient is a member with at least one primary-care or hospital claim carrying an ICD-10 code of M05 to M08, M10 to M19, M45, M47, M48, M50 to M54, M70 to M79 or M80 and M81.** The code can appear in a hospital claim's entry, admission, primary or discharge diagnosis field, in the secondary diagnosis string, or in a primary-care claim's diagnosis field. The definition excludes acute injury codes from the S chapter and neoplasm codes. The cohort includes `r N$n_cohort$text` patients among `r N$n_member$text` members, including `r N$n_hosp$text` patients with a hospital claim and `r N$n_fktp$text` patients with a primary-care claim (@fig-cohort). Among members in the file, `r N$n_any_rtl$text` had a referral-level claim of any kind over the ten years. The claims record joint replacement for `r N$n_arth$text` patients and spinal surgery for `r N$n_spine$text` patients.
+
+```{r}
+#| label: fig-cohort
+#| fig-cap: !expr 'paste0("**Primary care identifies ", N$fktp_to_hosp$text, " times the musculoskeletal patients that hospitals identify.** Members of the sample file by route into the cohort. Companion: @tbl-flow. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; sample records, not projected.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_cohort()
+```
+
+**The analysis assigns patients to one of seven mutually exclusive diagnostic groups in a fixed order.** The order is back and spine disorders, knee and hip osteoarthritis, other osteoarthritis, inflammatory arthritis, gout, osteoporosis and soft-tissue and other musculoskeletal conditions. Each patient belongs to the first group matching the patient's codes. Because the released extract lacks a procedure field, the analysis identifies joint replacement, spinal surgery, advanced imaging and physiotherapy from the descriptive text of the case-mix group (INA-CBG). Discharge status code 3 indicates death. The analysis reports two code groups separately, outside the case definition. Orthopaedic implant status (Z96.6) describes a state without identifying an episode and is recorded for `r N$excl_z966$text` people, while implant complication (T84) is recorded for `r N$excl_t84$text` people (@tbl-excluded). The active denominator always excludes screening, personal-history and in-situ codes.
+
+## The case definition and the diagnosis fields {#sec-data-def}
+
+**The case definition spans a band of alternatives, and the analysis adopts the widest.** At referral level, the primary diagnosis field alone identifies `r N$n_narrow$text` patients, any of the four diagnosis fields identifies `r N$n_four_fields$text`, and the four fields plus the secondary diagnosis string identify `r N$n_adopted$text` (@fig-band). The widest definition is `r N$band_ratio$text` times the narrowest, so no result of the paper would survive a change of definition unchanged.
+
+```{r}
+#| label: fig-band
+#| fig-cap: !expr 'paste0("**The widest case definition identifies ", N$band_ratio$text, " times the patients of the narrowest at referral level.** Patients identified in the referral record by the diagnosis fields read. The adopted definition is dark. Companion: @tbl-band. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; sample records.")'
+#| fig-width: 8
+#| fig-height: 4.4
+f_band()
+```
+
+**Two diagnosis fields are empty in 2015 and 2016, and the case-mix group changes type at the end of 2016, so a narrow definition would delete two years of the series.** The entry and primary diagnosis fields are empty in all claims in 2015 and 2016 and populated in nearly every claim from 2017 (@fig-coverage). The admission diagnosis field and the secondary diagnosis string contain data throughout. A definition based on the entry field alone would report a burden of zero for the first two years and a spurious jump in 2017. The apparent epidemiological event would reflect a change in data capture. The case-mix group is numeric until the end of 2016 and uses descriptive text from 2017, with `r N$cbg_num_2017$text` of claims still numeric in 2017. Every series identified from the case-mix group text therefore begins in 2017, including joint replacement, spinal surgery and advanced imaging.
+
+```{r}
+#| label: fig-coverage
+#| fig-cap: "**Two diagnosis fields are empty in 2015 and 2016, and the case-mix group changes from a number to text in 2017.** Per cent of referral claims in which each diagnosis field is populated, and per cent of claims whose case-mix group is a number, by year. Companion: @tbl-coverage. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024."
+#| fig-width: 8
+#| fig-height: 4.6
+f_coverage()
+```
+
+## Data checks {#sec-data-checks}
+
+**The sample reproduces all `r N$anc_n$text` figures BPJS Kesehatan published about the sample itself.** In the 2021 edition of Buku Data Sampel BPJS Kesehatan Tahun 2015-2020, tables 4 to 6 describe the participant file, while tables 10 to 12 describe the referral-visit file [@bpjs2021]. The published participant frame contains `r N$anc_frame$text` people, matching the count in the 2019 and 2020 partition of the member table and linking the analysed frame to the published frame. Of the published values, `r N$anc_gate$text` were used to fix the specification, and `r N$anc_held$text` were set aside before the analysis ran so that the values could test the specification and not confirm the specification (@tbl-anchorsummary, @fig-anchor). The largest gap in the comparison is `r N$anc_maxgap$text` percentage points.
+
+```{r}
+#| label: tbl-anchorsummary
+#| tbl-cap: "Comparison with the published statistics: the two sets of published values"
+t_anchorsummary()
+```
+
+*Note.* Tolerance fixed before the comparison at 0.05 percentage points for a share and 0.5 per cent for a total. *Source:* BPJS Kesehatan, Buku Data Sampel BPJS Kesehatan Tahun 2015-2020 (2021 edition), tables 4 to 12, and BPJS Kesehatan Sample Data, regular sample.
+
+```{r}
+#| label: fig-anchor
+#| fig-cap: !expr 'paste0("**All ", N$anc_n$text, " published values are reproduced, the largest gap being ", N$anc_maxgap$text, " percentage points.** Published share against reproduced share, one row per published value, ordered by size on a scaled axis; the two markers coincide for every row. Companion: @tbl-anchor and @tbl-heldout. Source: BPJS Kesehatan, Buku Data Sampel BPJS Kesehatan Tahun 2015-2020 (2021 edition), tables 4 to 12, and BPJS Kesehatan Sample Data, regular sample.")'
+#| fig-width: 8
+#| fig-height: 5.2
+f_anchor()
+```
+
+**The published tables report weighted shares. Only a weighted reading reproduces the shares, while a reading based on record counts fails.** The sample weights project to `r N$anc_weight_total$text` members over the frame, while the published count column sums to the sample size of `r N$anc_frame$text`. Treating the published segment distribution as record counts would yield a discrepancy of up to `r N$anc_unw_gap$text` percentage points against the file. Read as weighted shares, every value agrees to the last published digit. The published shares are `r N$anc_pbi_apbn$text` for nationally subsidised members and `r N$anc_pbpu$text` for self-paying informal members. An unweighted table of member characteristics from the sample therefore departs from the published description of the sample in a systematic direction.
+
+**The set-aside values cover the referral-visit file used in the analysis.** The analysis reproduces a total of `r N$anc_visits_rep$text` visits, compared with a published total of `r N$anc_visits_pub$text`, a difference of `r N$anc_visits_gap$text` visits or `r N$anc_visits_pct$text`%. Every distributional value reproduces within 0.01 percentage points. Of the ten set-aside admission diagnoses, M54 dorsalgia is a musculoskeletal code and reproduces at `r N$anc_m54$text` against a published `r N$anc_m54$text`. The instrument that identifies the cases of the paper has been checked against the publisher of the data.
+
+**Household clustering narrows every headline interval.** For the five headline binary indicators, the household-clustered linearised standard error is smaller than the weight-only approximation, with a ratio of variances between `r N$deff_lo$text` and `r N$deff_hi$text` (@fig-deff). The `r N$n_households$text` households serve as clusters. Treating the weighted sample as a simple random sample of individuals overstates the standard error by up to about `r N$se_over_pct$text`% for the rarest outcomes. The analysis reports clustered intervals for design-based estimates.
+
+```{r}
+#| label: fig-deff
+#| fig-cap: !expr 'paste0("**The household-clustered variance is ", N$deff_lo$text, " to ", N$deff_hi$text, " times the weight-only variance for the five headline indicators.** Ratio of the clustered variance to the weight-only variance; the dashed line marks equal variance. Companion: @tbl-deff. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_deff()
+```
+
+**The scale of projections for later sample editions cannot be checked against a published figure.** The anchor gate covers the 2015-2020 edition of the sample book. Projected membership in the frame grows from `r N$frame15$text` in the 2015-2016 edition to `r N$frame24$text` in the 2024 edition, and no published membership figure for 2024 is available. Projected counts therefore represent scaled estimates, with firmer support for comparisons between years and between groups than for the level of any single projected count.
+
+## Variables {#sec-data-variables}
+
+**The analysis takes ward class, membership segment, facility ownership, facility type and province from fields named in the published codebook and maps values using the value dictionary distributed with the database.** The analysis never infers a label from a code's magnitude. The concepts, fields and cautions appear in @tbl-vars.
+
+```{r}
+#| label: tbl-vars
+#| tbl-cap: "Concepts and the fields that carry them"
+t_vars()
+```
+
+*Note.* Case-mix group: numeric until the end of 2016 and descriptive text afterwards. *Source:* BPJS Kesehatan Sample Data, regular sample; value dictionary of the database.

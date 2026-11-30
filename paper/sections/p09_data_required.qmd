@@ -1,0 +1,18 @@
+# Data still required {#sec-data-required}
+
+**Four kinds of data would change what the claims can say about musculoskeletal care.** Dispensing records would show whether patients with gout or inflammatory arthritis no longer seen in the claims still receive treatment and would turn the continuity result into a treatment cascade. Pain and function scores and radiographic grade would show whether an operation or examination was indicated and would separate need from access. A published membership figure by year, province, segment and age would replace the projected frame as a check on the scale of the projection and would give a denominator for 2024. Records of offers, waiting time and care paid out of pocket would distinguish operations never offered from operations declined or paid for outside the scheme.
+
+**Eight gaps are identified but not estimated.** @tbl-gaps lists the missing evidence for each gap.
+
+```{r}
+#| label: tbl-gaps
+#| tbl-cap: "Named gaps in the evidence, stated and not estimated"
+tab(data.frame(
+  Gap = c("People who do not seek care", "Care outside the scheme", "Pain, function and radiographic grade", "Dispensed medication", "Provider identity", "Offer, refusal and rationing", "Informal and traditional care", "A published membership for 2024"),
+  `What is missing` = c("A population survey linked to claims, so that the served rate has a prevalence to compare with", "Out-of-pocket payment and private insurance records for operations and imaging",
+                        "Clinical records or patient-reported measures for a sample of patients", "A dispensing record of urate-lowering therapy and disease-modifying drugs",
+                        "A facility or surgeon identifier in the released extract", "A record of what was offered, declined and waited for", "A survey of care sought outside formal facilities",
+                        "A source for the 2024 membership by province, segment and age"), check.names = FALSE))
+```
+
+*Note.* A later analysis can start from the gaps already identified. *Source:* this study.

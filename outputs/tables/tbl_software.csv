@@ -1,0 +1,7 @@
+"Component","Artefact","Language"
+"Aggregate engine","R/sql_engine/01_engine_musculoskeletal.R","R"
+"Extra aggregates and models","R/sql_engine/02_extras_musculoskeletal.R","R"
+"Anchor gate","R/sql_engine/03_anchor_gate_musculoskeletal.R","R"
+"Paper source","report_musculoskeletal_EN.qmd and sections/","Quarto with R"
+"Frozen aggregate tables","data/frozen/engine_2026-09-05, 91 comma-separated files","not applicable"
+"Database","PostgreSQL, schema reguler","SQL"

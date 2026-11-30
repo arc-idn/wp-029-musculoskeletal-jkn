@@ -1,0 +1,28 @@
+# Introduction {#sec-intro}
+
+## Musculoskeletal disease and the national health insurance
+
+**Musculoskeletal disease is the largest group of conditions that would benefit from rehabilitation, and low back pain is the most common condition.** The Global Burden of Disease Study estimated that `r N$msk_rehab$text` people had a musculoskeletal condition amenable to rehabilitation in 2019. The study also estimated that low back pain was the most prevalent condition in `r N$lbp_countries$text` of `r N$countries_n$text` countries [@cieza2020]. The same study series estimated that low back pain affected `r N$lbp_cases$text` people worldwide in `r N$lbp_year$text` and remained the leading cause of years lived with disability [@ferreira2023]. Osteoarthritis is a leading cause of disability in older adults [@hunter2019]. In Indonesia, the number of people with osteoarthritis more than doubled between 1990 and 2019 [@butarbutar2024]. Knee osteoarthritis was found in `r N$copcord_pct$text` of `r N$copcord_n$text` adults in `r N$copcord_cities$text` cities in 2023 [@kurniari2025].
+
+**Musculoskeletal care involves years of management, and several core services are susceptible to overuse or underuse.** Guidelines recommend prudent use of imaging, medicines and surgery for low back pain [@foster2018]. Trials found no clinical benefit from routine immediate imaging for low back pain without signs of a serious condition [@chou2009]. Overuse of medical services is widespread and likely increasing worldwide [@brownlee2017]. Gout is a chronic disease requiring years of urate-lowering therapy [@dalbeth2021]. Rheumatoid arthritis needs early treatment with disease-modifying drugs under specialist care [@smolen2023], and osteoporosis needs long-term management that many people at high risk of fracture do not receive [@compston2019]. Knee replacement is one of the most common and cost-effective musculoskeletal operations, with wide variation in use between regions and countries [@price2018].
+
+**The national health insurance scheme covers most of the Indonesian population, and little is known from JKN claims about how musculoskeletal care is used.** The social security agency BPJS Kesehatan has operated the scheme, *Jaminan Kesehatan Nasional* (JKN), since 2014 [@agustina2019; @mboi2018]. A programme manager at BPJS Kesehatan or the Ministry of Health needs to know how many people with musculoskeletal disease JKN serves and at what level of care. Programme managers also need to know the volume and recipients of joint replacement, spinal surgery and imaging, what care costs and whether access is equal between members.
+
+## What claims can and cannot show
+
+**Claims describe only people who reach a covered service.** A person appears in claims only when a facility records a musculoskeletal diagnosis and submits a claim. People who do not seek care, people treated outside the scheme and people whose diagnosis was never coded are absent, so the served population is a floor under the disease. The claims hold no pain score, measure of function, radiographic grade, dispensed medicine or record of why a patient is absent in later years. The claims record each patient's route through the health system (primary care, referral, hospital clinic, emergency, admission). Claims also record diagnoses on each claim, the case-mix group, length of stay, the verified amount paid, discharge status, membership segment and province.
+
+**The BPJS Kesehatan Sample Data support a national description of musculoskeletal care.** The data include a member sample and sampled members' claims from 2015 to 2024. Sample weights project the sample to all members [@fatimah2025]. The paper uses the regular sample, a one per cent household sample, to follow the same patients through primary-care and hospital claims for ten years.
+
+## Research questions
+
+The paper answers eight questions, with one Results section per question. Each question relates to the hypotheses in @sec-framework.
+
+1. **Size and trend.** How many people does JKN serve for musculoskeletal disease each year, how has the number changed from 2015 to 2024, and what is the served population made of?
+2. **Profile and geography.** Who are the patients by age, sex and membership segment, and where do the patients live?
+3. **Pathway.** Through which level of care do patients reach hospital, how is the hospital contact recorded, and how long do patients stay in hospital?
+4. **Operations and imaging.** How much joint replacement, spinal surgery and advanced imaging for low back pain reaches patients, and who receives the care?
+5. **Continuity and outcomes.** How many patients stay in care, which conditions lose the patients, and how many patients die or suffer a complication?
+6. **Comorbidity.** Which other chronic conditions do the patients carry, and how many at once?
+7. **Cost.** What does the scheme pay, what drives the growth, for which services and for which patients?
+8. **Inequality.** Does access to care and to the operation follow the diagnosis or the membership segment?

@@ -1,0 +1,467 @@
+# Results {#sec-results}
+
+## RQ1: How many people does JKN serve for musculoskeletal disease, and how has the number changed? {#sec-results-rq1}
+
+### People served per year {#sec-rq1-trend}
+
+**The projected number of people served for a musculoskeletal problem rose `r N$w_fold$text`-fold, from `r N$w15$text` in 2015 to `r N$w24$text` in 2024.** The projection uses `r N$raw15$text` sample records in 2015 and `r N$raw24$text` in 2024. Using each year's membership as the denominator, the served rate rose `r N$rate_fold$text`-fold, from `r N$rate15$text` to `r N$rate24$text` per 100,000 members (@fig-prev-year). The growth factors differ because projected sample-frame membership grew `r N$frame_fold$text`-fold. The projected membership grew from `r N$frame15$text` in the 2015-2016 edition of the sample to `r N$frame24$text` in the 2024 edition, and `r N$w_fold$text` equals `r N$rate_fold$text` times `r N$frame_fold$text`.
+
+```{r}
+#| label: fig-prev-year
+#| fig-cap: !expr 'paste0("**The number of people served grew ", N$w_fold$text, "-fold, and the served rate grew ", N$rate_fold$text, "-fold once the growth of the membership base is removed.** People served per 100,000 members, on the fixed membership base of 2024 and on the membership base of each year. Companion: @tbl-prev. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15 (national projection).")'
+#| fig-width: 8
+#| fig-height: 4.6
+f_prev_year()
+```
+
+**The paper uses the served rate on each year's membership base to describe trends, and does not claim that the underlying frequency of musculoskeletal disease changed.** The trend describes recorded contact with JKN. The 2024 edition projects `r N$frame24$text` members, with no comparable published figure in the analysis (@sec-data-checks), so the projected counts are scaled estimates. The served rate fell by `r N$pand_drop$text` between 2019 (`r N$rate19$text` per 100,000) and 2020 (`r N$rate20$text`), then exceeded the 2019 level again in `r N$pass19$text`.
+
+**The number of first contacts in 2024 is about the same as in 2017, while the number of people in care keeps growing.** First contacts count only the first recorded contact per member within the study period. First contacts numbered `r N$new17$text` in 2017, fell to `r N$new21$text` in 2021 during the pandemic and reached `r N$new24$text` in 2024 (@fig-incidence). In 2024, `r N$new_share24$text` of the people served had a first observed contact, compared with `r N$new_share16$text` in 2016. The series cannot distinguish a true first presentation from a first appearance in a sample that starts in 2015, so the series excludes 2015.
+
+```{r}
+#| label: fig-incidence
+#| fig-cap: !expr 'paste0("**First contacts were ", N$new17$text, " in 2017 and ", N$new24$text, " in 2024, with a low of ", N$new21$text, " in 2021.** Members with a first recorded musculoskeletal contact in the year, projected. The year 2015 is left out because every patient is a first contact in the first year of the window. Companion: @tbl-inc. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_incidence()
+```
+
+**A closed group of patients observed over the whole period shows no steady rise, so the growth of the served count reflects composition and coverage rather than the same people becoming sicker.** The stable cohort comprises `r N$n_stable$text` patients with a first claim in 2015 or 2016 and a last claim in 2023 or 2024. The projected count served within the stable cohort was `r N$st15$text` in 2015, peaked at `r N$st16$text` in 2016, fell to `r N$st21$text` in 2021 and returned to `r N$st24$text` in 2024, `r N$st_vs_peak$text` of the peak (@fig-stable). Selection for remaining in the claims throughout the period means the stable cohort describes continuity of recorded contact more than burden.
+
+```{r}
+#| label: fig-stable
+#| fig-cap: !expr 'paste0("**Inside a closed group of patients the projected count served peaks in 2016 at ", N$st16$text, " and stands at ", N$st24$text, " in 2024.** Patients with a first claim in 2015 or 2016 and a last claim in 2023 or 2024, projected. Companion: @tbl-stable. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_stable()
+```
+
+### What the served population is made of {#sec-rq1-mix}
+
+**Soft-tissue conditions and back and spine disorders are three quarters of the served population, and osteoporosis is almost absent.** Patient shares are `r N$pat_soft$text` for soft-tissue and other musculoskeletal conditions (M70 to M79), `r N$pat_back$text` for back and spine disorders, `r N$pat_inflam$text` for inflammatory arthritis, `r N$pat_oa_other$text` for other osteoarthritis, `r N$pat_gout$text` for gout, `r N$pat_oa_kh$text` for knee and hip osteoarthritis and `r N$pat_osteop$text` for osteoporosis (@fig-strata). Each patient enters the first group matching the patient's codes in the ranking of @sec-data-cohort, so the groups are mutually exclusive. Osteoporosis is a chronic condition of older people, often untreated [@compston2019], and the claims contain `r N$osteop_raw$text` sample patients with the diagnosis, projected to `r N$osteop_wt$text`. The claims therefore measure the small part of osteoporosis that reaches a clinician who codes the diagnosis.
+
+```{r}
+#| label: fig-strata
+#| fig-cap: !expr 'paste0("**Soft-tissue conditions and back and spine disorders are ", N$pat_soft$text, " and ", N$pat_back$text, " of the served patients.** Share of the served population by diagnostic group, ten years pooled. Companion: @tbl-strata. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.4
+f_strata()
+```
+
+**The share of back and spine disorders rose from `r N$back15$text` of the served patients in 2015 to `r N$back24$text` in 2024, while the soft-tissue share fell from `r N$soft15$text` to `r N$soft24$text`.** The diagnostic mix therefore changed over the decade, and the back and spine share grew `r N$back_fold$text`-fold (@fig-grpyear). Back and spine disorders account for the largest share of spending (@sec-results-rq7). The series cannot show whether the rise reflects more patients with back pain or a change in back pain coding.
+
+```{r}
+#| label: fig-grpyear
+#| fig-cap: !expr 'paste0("**Back and spine disorders rose from ", N$back15$text, " to ", N$back24$text, " of the served patients between 2015 and 2024.** Share of the served population in each year by diagnostic group, projected. Companion: @tbl-grpyear. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 5
+f_grpyear()
+```
+
+## RQ2: Who are the patients, and where are the patients? {#sec-results-rq2}
+
+### Age, sex and membership segment {#sec-rq2-profile}
+
+**The served population is older, more female and less often regionally subsidised than the membership.** The shares of the served population and of members are `r N$fem_pat$text` and `r N$fem_gp$text` for women, `r N$a4059_pat$text` and `r N$a4059_gp$text` for people aged 40 to 59 years, and `r N$a18_pat$text` and `r N$a18_gp$text` for children under 18 years. The representation index divides a group's share among patients by the group's share among members. The index is `r N$ri_4059$text` at ages 40 to 59 years, `r N$ri_fem$text` for women, `r N$ri_child$text` for children and `r N$ri_apbd$text` for the regionally subsidised segment (@fig-repr, @tbl-table1). The regionally subsidised segment accounts for `r N$pat_apbd$text` of patients and `r N$gp_apbd$text` of members. The patterns among women and at ages 40 to 59 years fit the epidemiology of degenerative and inflammatory joint disease [@hunter2019]. The low index of the regionally subsidised segment does not follow from disease and points to access.
+
+```{r}
+#| label: fig-repr
+#| fig-cap: !expr 'paste0("**The regionally subsidised segment appears in musculoskeletal care at ", N$ri_apbd$text, " of its membership share, and the age group 40 to 59 years at ", N$ri_4059$text, " times.** Share of the served population divided by the share of the insured population, by group; red below 0.8, green above 1.2. Companion: @tbl-repr. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 5.2
+f_repr()
+```
+
+**The excess of women opens at ages 15 to 24 years and is largest at ages 45 to 54 years.** Below age 15 years, the served population is `r N$male_u15$text` male, while at ages 15 to 24 years `r N$fem_1524$text` is female, and the ratio of women to men peaks at `r N$fm_peak$text` at ages `r N$fm_peak_band$text` (@fig-pyramid). The pattern fits both the epidemiology of joint disease and women's more frequent contact with primary care overall. The claims cannot distinguish the two explanations.
+
+```{r}
+#| label: fig-pyramid
+#| fig-cap: !expr 'paste0("**The female excess opens at ages 15 to 24 and peaks at ", N$fm_peak$text, " women per man at ages ", N$fm_peak_band$text, ".** Projected people served by age band and sex, ten years pooled. Companion: @tbl-agesex. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.8
+f_pyramid()
+```
+
+**The served rate turns down after age 60 years, in a disease group whose frequency does not fall.** Within the general insured population, the served rate is `r N$rate_age_18$text` per 100,000 members below age 18, `r N$rate_age_1839$text` from 18 to 39, `r N$rate_age_4059$text` from 40 to 59 and `r N$rate_age_60$text` at 60 and over (@fig-agerate). The fall in the oldest band describes contact with the scheme, with disease frequency outside the measure. Older members may make fewer independent contacts, and limited mobility may make clinic visits for mobility problems harder. Codes for older patients' care may reflect the comorbidity under treatment in place of the joint problem. The claims cannot distinguish the explanations.
+
+```{r}
+#| label: fig-agerate
+#| fig-cap: !expr 'paste0("**The served rate peaks at ", N$rate_age_4059$text, " per 100,000 members at ages 40 to 59 and falls to ", N$rate_age_60$text, " at ages 60 and over.** People served per 100,000 members of the same age group, ten years pooled. Companion: @tbl-agerate. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_agerate()
+```
+
+**The share of patients admitted to hospital rises with age to the oldest band, while spending per patient peaks at ages 55 to 64 years.** Admission shares are `r N$inp_0014$text` at ages 0 to 14 and `r N$inp_75$text` at ages 75 and over. Ten-year spending per patient peaks at `r N$cost_pt_5564$text` million rupiah at ages 55 to 64 and falls to `r N$cost_pt_75$text` million at ages 75 and over (@fig-ageprofile). Both measures are ten-year totals within each band, not annual figures.
+
+```{r}
+#| label: fig-ageprofile
+#| fig-cap: !expr 'paste0("**Admission rises to ", N$inp_75$text, " at ages 75 and over, and spending per patient peaks at ", N$cost_pt_5564$text, " million rupiah at ages 55 to 64.** Per cent of served patients admitted (bars) and spending per patient (line, right axis), by age band, ten years pooled. Companion: @tbl-ageprofile. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15; verified amount (FKL48).")'
+#| fig-width: 8
+#| fig-height: 4.6
+f_ageprofile()
+```
+
+### Islands and provinces {#sec-rq2-geography}
+
+**The served rate on Java is `r N$isl_ratio$text` times the rate in Maluku and Papua.** The served rate is `r N$isl_java$text` per 100,000 members on Java, `r N$isl_suma$text` in Sumatra, `r N$isl_sula$text` in Sulawesi, `r N$isl_bali$text` in Bali and Nusa Tenggara, `r N$isl_kali$text` in Kalimantan and `r N$isl_malu$text` in Maluku and Papua (@fig-island). Admission shares among served patients show the reverse pattern, with `r N$inp_sul$text` in Sulawesi and `r N$inp_mp$text` in Maluku and Papua against `r N$inp_java$text` on Java. Fewer people reach care in the east, and the people who do reach care are more often admitted. The claims cannot say whether the people reached are sicker or whether admission is the available entry point.
+
+```{r}
+#| label: fig-island
+#| fig-cap: !expr 'paste0("**Java serves ", N$isl_ratio$text, " times the rate of Maluku and Papua.** People served per 100,000 members, by island group, ten years pooled. Companion: @tbl-island. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_island()
+```
+
+**Between provinces the served rate varies `r N$prov_ratio$text`-fold, from `r N$prov_hi1_rate$text` per 100,000 members in `r N$prov_hi1$text` to `r N$prov_lo1_rate$text` in `r N$prov_lo1$text`.** Next in rank come `r N$prov_hi2$text` at `r N$prov_hi2_rate$text`, `r N$prov_hi3$text` at `r N$prov_hi3_rate$text` and `r N$prov_hi4$text` at `r N$prov_hi4_rate$text`, while `r N$prov_lo2$text` is second lowest at `r N$prov_lo2_rate$text` (@fig-prov-map). Provincial rates span a wider range than island rates because rates within an island vary as much as rates across islands. A province with no resolvable sample is drawn in grey, and the sample leaves the province unresolved for `r N$unk_prov$text` of the projected cohort.
+
+```{r}
+#| label: fig-prov-map
+#| fig-cap: !expr 'paste0("**The served rate runs from ", N$prov_lo1_rate$text, " per 100,000 members in ", N$prov_lo1$text, " to ", N$prov_hi1_rate$text, " in ", N$prov_hi1$text, ".** People served per 100,000 members, by province, ten years pooled. Grey provinces have no resolvable sample. Companion: @tbl-provrate. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.6
+f_prov_map()
+```
+
+**Reaching a diagnosis and reaching an operation follow different geographies.** The joint replacement rate is `r N$ja_top1$text` per 100,000 members in `r N$ja_top1_name$text`, `r N$ja_top2$text` in `r N$ja_top2_name$text` and `r N$ja_top3$text` in `r N$ja_top3_name$text`, and the Spearman correlation with the served rate across provinces with any operation is `r N$ja_sr_cor$text` (@fig-prov-scatter). Bali's joint replacement rate of `r N$ja_bali$text` per 100,000 at a served rate of `r N$sr_bali$text` is far above `r N$ja_diy$text` in `r N$prov_hi1$text`, where the served rate is higher at `r N$sr_diy$text`. Access to diagnosis and access to the operation are therefore separate problems, and closing one gap would not close the other.
+
+```{r}
+#| label: fig-prov-scatter
+#| fig-cap: !expr 'paste0("**The provinces with the highest joint replacement rates are not the provinces with the highest served rates.** Joint replacements per 100,000 members against people served per 100,000 members, by province, ten years pooled. ", N$ja_none_names$text, " recorded no joint replacement and are not drawn. Companion: @tbl-provrate. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 5
+f_prov_scatter()
+```
+
+**Of the `r N$n_prov$text` provinces, `r N$ja_n_below5$text` record a joint replacement rate below 5 per 100,000 members, and `r N$ja_n_none$text` (`r N$ja_none_names$text`) record none.** Papua records `r N$ja_papua$text` per 100,000 (@fig-arth-map). The gap is the difference between a service that exists and one that does not, and the sample cannot say whether an operation was never offered or was performed outside the scheme. Small counts cannot support statements about a single province in a single year, so the figures are pooled over ten years.
+
+```{r}
+#| label: fig-arth-map
+#| fig-cap: !expr 'paste0("**Of ", N$n_prov$text, " provinces, ", N$ja_n_below5$text, " record fewer than 5 joint replacements per 100,000 members, and ", N$ja_none_names$text, " record none.** Joint replacements per 100,000 members, by province, ten years pooled. Grey provinces recorded no joint replacement or have no resolvable sample. Companion: @tbl-arthprov. Source: BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.6
+f_arth_map()
+```
+
+**The paper interprets the province as the finest geography.** The sample resolves `r N$n_districts$text` districts, the median district has `r N$dist_median$text` sample patients, `r N$dist_lt100$text` districts have fewer than 100 and `r N$dist_lt30$text` fewer than 30 (@tbl-district). The tables report calculated district-level rates without interpretation because the sample was drawn to describe the national membership as a whole.
+
+## RQ3: Through which level of care do patients reach hospital, and how is the hospital contact recorded? {#sec-results-rq3}
+
+### Primary care and hospital care {#sec-rq3-levels}
+
+**Three patients in four are seen in primary care and never in a hospital.** Of the `r N$n_cohort$text` patients, `r N$share_fktp_only$text` are seen in primary care only, `r N$share_both$text` at both levels and `r N$share_rtl_only$text` only at referral level (@fig-carelevel). The projected counts are `r N$w_fktp_only$text` people managed entirely in primary care and `r N$w_hosp_any$text` reaching a hospital or a specialist clinic. The primary-care cohort of `r N$n_fktp$text` sample patients is `r N$fktp_to_hosp$text` times the hospital cohort of `r N$n_hosp$text`. A statement about musculoskeletal care in Indonesia drawn from hospital claims alone therefore describes a minority of the patients, selected for severity, mobility or connection to a hospital.
+
+```{r}
+#| label: fig-carelevel
+#| fig-cap: !expr 'paste0("**Of the musculoskeletal patients, ", N$share_fktp_only$text, " are seen in primary care only.** Share of the served population by the level of care reached, ten years pooled. Companion: @tbl-carelevel. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 3.2
+f_carelevel()
+```
+
+**Primary care and hospitals see a different mix of diagnoses, and back and spine disorders are a larger share at referral level.** Soft-tissue conditions account for `r N$fktp_sh_soft$text` of the primary-care patients and back and spine disorders `r N$fktp_sh_back$text`, against `r N$hosp_sh_soft$text` and `r N$hosp_sh_back$text` of the hospital patients (@tbl-table1). Inflammatory arthritis is `r N$fktp_sh_inflam$text` of the primary-care patients and `r N$hosp_sh_inflam$text` of the hospital patients, a ratio of `r N$ratio_inflam$text`, the largest ratio of any group. Among projected primary-care contacts, soft-tissue conditions are `r N$fktp_ct_soft$text` (@fig-fktpdx). Inflammatory arthritis needs specialist rheumatology care [@smolen2023], and the claims show most patients with inflammatory arthritis in primary care.
+
+```{r}
+#| label: fig-fktpdx
+#| fig-cap: !expr 'paste0("**Soft-tissue conditions are ", N$fktp_ct_soft$text, " of the projected primary-care contacts, and back and spine disorders ", N$fktp_ct_back$text, ".** Share of projected primary-care musculoskeletal contacts by diagnostic group. Companion: @tbl-fktpdx. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.4
+f_fktpdx()
+```
+
+**Primary-care musculoskeletal contacts grew `r N$fy_fold$text`-fold, from `r N$fy15$text` in 2015 to `r N$fy24$text` in 2024.** The growth reflects both more patients and more contacts per patient (@sec-results-rq7). Referral contacts rose from `r N$rtl_share15$text` of all contacts in 2015 to `r N$rtl_share24$text` in 2024, so referral care accounted for more of the growing volume of musculoskeletal contacts.
+
+```{r}
+#| label: fig-fktpyear
+#| fig-cap: !expr 'paste0("**Primary-care musculoskeletal contacts grew ", N$fy_fold$text, "-fold between 2015 and 2024.** Projected musculoskeletal contacts in the capitated primary-care record, by year. Companion: @tbl-fktpyear. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_fktpyear()
+```
+
+**Nearly half of the patients make one musculoskeletal contact in ten years and do not return, and the number of contacts differs much by diagnosis.** Of the patients, `r N$vis1$text` make one contact, `r N$vis2$text` make two and `r N$vis10$text` make ten or more (@fig-visits). Patients with knee and hip osteoarthritis average `r N$vis_oa$text` contacts and patients with back pain `r N$vis_back$text`, while the soft-tissue group averages `r N$vis_soft$text`. Per-patient costs therefore have limited meaning without a breakdown by diagnosis.
+
+```{r}
+#| label: fig-visits
+#| fig-cap: !expr 'paste0("**Of the patients, ", N$vis1$text, " make one musculoskeletal contact in ten years.** Share of the served population by the number of musculoskeletal contacts in ten years, projected. Companion: @tbl-visits and @tbl-visitsgrp. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4
+f_visits()
+```
+
+**Referral care is nearly all outpatient, so the binding constraint is clinic, imaging and physiotherapy capacity and not beds.** Of `r N$rtl_claims$text` musculoskeletal referral claims, `r N$rtl_out$text` are outpatient and `r N$rtl_inp$text` inpatient, so admissions are `r N$rtl_inp_pct$text` of the claims. The ten-year projection gives `r N$rtl_out_w$text` outpatient contacts and `r N$rtl_inp_w$text` admissions. Referral outpatient contacts grew `r N$util_out_fold$text`-fold between 2015 and 2024, primary-care contacts `r N$util_fktp_fold$text`-fold and admissions `r N$util_inp_fold$text`-fold (@fig-util).
+
+```{r}
+#| label: fig-util
+#| fig-cap: !expr 'paste0("**Referral outpatient contacts grew ", N$util_out_fold$text, "-fold between 2015 and 2024, primary-care contacts ", N$util_fktp_fold$text, "-fold and admissions ", N$util_inp_fold$text, "-fold.** Projected musculoskeletal contacts by level of care and year. Companion: @tbl-util and @tbl-setting. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.4
+f_util()
+```
+
+**Where a patient is admitted changes the length of stay more than the diagnosis does.** The mean stay is between `r N$los_lo$text` and `r N$los_hi$text` days across the seven diagnostic groups, with a median of `r N$los_med_lo$text` or `r N$los_med_hi$text` days. By hospital class the mean stay is `r N$los_d$text` days in class D hospitals, `r N$los_c$text` in class C, `r N$los_b$text` in class B, `r N$los_a$text` in class A and `r N$los_spec$text` in specialist hospitals (@fig-los-class). The gradient follows the complexity of the cases that a class A hospital receives and does not by itself show inefficiency. Of `r N$n_inp_adm$text` admissions, `r N$n_unclass$text` carry no ranked musculoskeletal code and have a mean stay of `r N$los_unclass$text` days. The group is listed as unclassified in @tbl-losgrp.
+
+```{r}
+#| label: fig-los-class
+#| fig-cap: !expr 'paste0("**The mean stay rises from ", N$los_d$text, " days in class D hospitals to ", N$los_a$text, " days in class A hospitals and ", N$los_spec$text, " days in specialist hospitals.** Mean length of stay of musculoskeletal admissions by hospital class, sample records. Companion: @tbl-losclass. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_los_class()
+```
+
+**Private facilities deliver `r N$own_priv_pct$text` of the musculoskeletal referral claims.** Private facilities account for `r N$own_priv$text` claims, compared with `r N$own_pub$text` in public facilities (@tbl-ownership). The published sample book reports `r N$anc_private$text` of all sample referral visits at private facilities, so musculoskeletal care is slightly more privately delivered than referral care in general.
+
+### The primary-care gate and the emergency door {#sec-rq3-gate}
+
+**Seven referral claims in ten are linked to a preceding primary-care visit from 2019, and the earlier years describe a field becoming populated and not gatekeeping.** The share of musculoskeletal referral claims that carry the link is `r N$ref0$text` in 2015 and 2016, `r N$ref17$text` in 2017 and `r N$ref18$text` in 2018, and between `r N$ref_lo$text` and `r N$ref_hi$text` from 2019 (@fig-refrate). The raw series misleadingly suggests Indonesia introduced gatekeeping in 2018. From 2019, about three referral claims in ten lack a recorded link to a primary-care visit.
+
+```{r}
+#| label: fig-refrate
+#| fig-cap: !expr 'paste0("**From 2019, between ", N$ref_lo$text, " and ", N$ref_hi$text, " of referral claims are linked to a primary-care visit, and the rise to 2019 is a field being populated.** Share of musculoskeletal referral claims with a link to a primary-care visit. Grey years cannot be interpreted. Companion: @tbl-refrate. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_refrate()
+```
+
+**Most referrals come from outside the public health centre.** Among referral claims with a referrer, primary health centres account for `r N$refr_phc$text`, primary clinics for `r N$refr_clinic$text`, hospitals for `r N$refr_hosp$text` and general practitioners for `r N$refr_gp$text` (@fig-referrer). The public health centre is the largest single source, and `r N$refr_out_phc$text` of referrals originate elsewhere, mostly in private primary care. A referral policy that reaches only the public network reaches less than a third of the flow.
+
+```{r}
+#| label: fig-referrer
+#| fig-cap: !expr 'paste0("**Primary health centres account for ", N$refr_phc$text, " of referral claims, and ", N$refr_out_phc$text, " originate elsewhere.** Share of musculoskeletal referral claims by type of referring facility. Companion: @tbl-referrer. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_referrer()
+```
+
+**Referral stays local, and emergency entry is rare.** Of `r N$geo_tot$text` referral events with a resolvable geography, `r N$geo_same$text` stay within the patient's district, `r N$geo_cross_kab$text` cross a district boundary and `r N$geo_cross_prov$text` cross a province boundary (@tbl-refgeo). The emergency share of referral claims was `r N$em15$text` in 2015, peaked at `r N$em18$text` in 2018 and stood at `r N$em24$text` in 2024 (@fig-emerg). Both findings describe scheduled care close to home, and both mean that a patient whose district cannot deliver a service is unlikely to be referred out of the district.
+
+```{r}
+#| label: fig-emerg
+#| fig-cap: !expr 'paste0("**Emergency entry peaked at ", N$em18$text, " of referral claims in 2018 and was ", N$em24$text, " in 2024.** Share of musculoskeletal referral claims that enter through the emergency department. Companion: @tbl-emerg. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024.")'
+#| fig-width: 8
+#| fig-height: 4
+f_emerg()
+```
+
+**Members are registered close to home: `r N$reg_prov$text` at a facility in the home province and `r N$reg_kab$text` in the home district.** The remaining `r N$reg_out$text` registered outside the district are the members for whom a gate at the registered facility is least likely to work as designed (@fig-mfprov). Registration in the home district is lowest in `r N$reg_low1$text` at `r N$reg_low1_pct$text`, then `r N$reg_low2$text` at `r N$reg_low2_pct$text` and `r N$reg_low3$text` at `r N$reg_low3_pct$text`. Two codes at the bottom of the figure, an unresolved province and the province coded as Papua Pegunungan, cover a few thousand members with an unresolved district.
+
+```{r}
+#| label: fig-mfprov
+#| fig-cap: !expr 'paste0("**Registration in the home district is ", N$reg_kab$text, " nationally and lowest in ", N$reg_low1$text, " at ", N$reg_low1_pct$text, ".** Share of members registered at a facility in their own district, by province; the dashed line is the national share. Companion: @tbl-mfprov and @tbl-mfgeo. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024.")'
+#| fig-width: 8
+#| fig-height: 7
+f_mfprov()
+```
+
+## RQ4: How much joint replacement, spinal surgery and advanced imaging reaches patients, and who receives the care? {#sec-results-rq4}
+
+### Joint replacement and spinal surgery {#sec-rq4-surgery}
+
+**Joint replacement and spinal surgery are rare, and both grew steeply after 2021.** Joint replacement and spinal surgery are identified from descriptive case-mix group text, so both series begin in 2017. Joint replacement episodes in the sample rose from `r N$arth17_raw$text` in 2017 to `r N$arth24_raw$text` in 2024, with projections of `r N$arth17_w$text` and `r N$arth24_w$text`, and spinal surgery rose from `r N$spine17_raw$text` to `r N$spine24_raw$text` episodes, with projections of `r N$spine17_w$text` and `r N$spine24_w$text` (@fig-surgvol). Both operations dipped in 2020. Across the whole cohort, the two operations reach `r N$op_per_thousand$text` patients per thousand on the weighted count, and physiotherapy is the most definitive care recorded for `r N$path_physio$text` of the patients (@tbl-path).
+
+```{r}
+#| label: fig-surgvol
+#| fig-cap: !expr 'paste0("**Joint replacement reached ", N$arth24_w$text, " and spinal surgery ", N$spine24_w$text, " projected episodes in 2024, after a dip in 2020.** Projected surgical episodes by year; an episode is one surgery date of one patient. The series begin in 2017. Companion: @tbl-surgvol. Source: BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.4
+f_surgvol()
+```
+
+**The counts are small, and every comparison between groups pools the ten years.** A projection of `r N$arth24_w$text` joint replacements in 2024 rests on `r N$arth24_raw$text` sample episodes, and sampling error is large for such a small count. The sample therefore cannot support a statement about joint replacement in a single province in a single year.
+
+**Almost all joint replacements follow a knee osteoarthritis code.** Among `r N$site_n$text` sample patients with a joint replacement, `r N$site_knee$text` carry a knee code, `r N$site_hip$text` a hip code and `r N$site_both$text` both, and `r N$site_none$text` carry neither code anywhere in the record (@tbl-site). The diagnosis provides the basis for inferring the site without using a procedure code. The predominance of the knee fits the international pattern for a population with this age structure [@price2018].
+
+**The interval between diagnosis and operation describes the minority who were operated and not a waiting time.** Of `r N$oa_dx_n$text` sample patients with a knee or hip osteoarthritis diagnosis, `r N$oa_dx_op$text` went on to a joint replacement, or `r N$oa_dx_pct$text` over ten years. Among operated patients, the median interval from the first recorded diagnosis to the operation is `r N$oa_dx_days$text` days (@tbl-dxarth). A short interval among the operated is compatible with a long or unending wait for everybody else. The operated share of `r N$oa_dx_pct$text` is the figure relevant to policy.
+
+**No joint replacement or spinal operation in the ten-year sample is recorded as a day case.** None of `r N$day_surg$text` surgical claims carries the day-case flag, and the `r N$alos_n$text` inpatient joint replacements have a mean stay of `r N$alos_mean$text` days, a median of `r N$alos_med$text` and a ninetieth percentile of `r N$alos_p90$text` (@tbl-daycase, @tbl-arthlos). Providers in other health systems perform joint replacement as a day case in selected patients, and a systematic review of `r N$pollock_k$text` studies, mostly of poor quality, found no rise in readmission or complications [@pollock2016]. The absence of recorded day cases could reflect practice in Indonesia or how the service-level field is completed for surgical admissions. The claims cannot distinguish the two explanations, so the absence of day cases in practice remains unresolved.
+
+### Advanced imaging for low back pain {#sec-rq4-imaging}
+
+**About one patient with back pain in `r N$lbp_early_one_in$text` is imaged by MRI or CT within 42 days of the first recorded diagnosis, and imaging claims grew faster than contacts.** Guidelines advise against routine imaging for low back pain without signs of a serious condition [@foster2018; @chou2011], and randomised trials found no clinical benefit from routine immediate imaging [@chou2009]. Among `r N$lbp_n$text` sample patients with a back or spine code, `r N$lbp_img$text` (`r N$lbp_img_pct$text`) had advanced imaging at some time and `r N$lbp_early$text` (`r N$lbp_early_pct$text`) within 42 days of the first recorded diagnosis (@tbl-lbpimg). Imaging claims rose from `r N$img17_raw$text` sample claims in 2017 to `r N$img24_raw$text` in 2024, with projected counts of `r N$img17_w$text` and `r N$img24_w$text`, a `r N$img_fold$text`-fold rise against `r N$img_contact_fold$text`-fold for all musculoskeletal contacts and `r N$img_people_fold$text`-fold for people served (@fig-imgyear). The claims cannot separate indicated from non-indicated imaging, so the growth signals a reason to audit without providing a measure of overuse [@brownlee2017].
+
+```{r}
+#| label: fig-imgyear
+#| fig-cap: !expr 'paste0("**Advanced imaging claims grew ", N$img_fold$text, "-fold between 2017 and 2024, against ", N$img_contact_fold$text, "-fold for all musculoskeletal contacts.** Projected advanced imaging (MRI, CT, major radiography) claims by year. Companion: @tbl-imgyear. Source: BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.2
+f_imgyear()
+```
+
+**Imaging differs by membership segment, and the nationally subsidised segment is imaged at about a quarter of the rate of the self-paying informal segment.** Among `r N$seg_lbp_n$text` patients in the back and spine group, the share with any advanced imaging is `r N$img_apbn$text` in the nationally subsidised segment, `r N$img_apbd$text` in the regionally subsidised segment, `r N$img_ppu$text` among formal-sector workers, `r N$img_nw$text` among non-workers and `r N$img_pbpu$text` in the self-paying informal segment (@tbl-imgseg). A logistic model jointly adjusting for age, sex and island confirms the gradient. Relative to the nationally subsidised segment, the odds of advanced imaging are `r N$or_pbpu$text` times higher in the self-paying informal segment, `r N$or_nw$text` among non-workers, `r N$or_ppu$text` among formal-sector workers and `r N$or_apbd$text` in the regionally subsidised segment (@fig-imgmodel). Relative to Bali and Nusa Tenggara, the odds are `r N$or_sumatra$text` in Sumatra, `r N$or_sulawesi$text` in Sulawesi and `r N$or_mp$text` in Maluku and Papua. Women have `r N$or_fem$text` times the odds of men, and every ten years of age adds `r N$or_age$text`. The difference may reflect who requests imaging and who is offered imaging. The claims cannot say which explanation applies.
+
+```{r}
+#| label: fig-imgmodel
+#| fig-cap: !expr 'paste0("**Every other segment has two to four times the odds of advanced imaging of the nationally subsidised segment, with age, sex and island held together.** Odds ratios with 95% intervals from a logistic model among patients in the back and spine group, on a logarithmic scale; green above one, red below one. Companion: @tbl-imgmodel. Source: BPJS Kesehatan Sample Data, regular sample, 2017-2024; sample records, not weighted.")'
+#| fig-width: 8
+#| fig-height: 4.8
+f_imgmodel()
+```
+
+## RQ5: How many patients stay in care, and what happens to the patients? {#sec-results-rq5}
+
+### Continuity of care {#sec-rq5-continuity}
+
+**Continuity follows the chronicity of the condition, and the levels are low for conditions that need lifelong management.** The share of patients seen in two or more distinct calendar years is `r N$ret_oa_kh$text` for knee and hip osteoarthritis, `r N$ret_back$text` for back and spine disorders, `r N$ret_oa_other$text` for other osteoarthritis, `r N$ret_inflam$text` for inflammatory arthritis, `r N$ret_gout$text` for gout, `r N$ret_osteop$text` for osteoporosis and `r N$ret_soft$text` for the soft-tissue group (@fig-retention). The share is a proxy for retention in JKN care because the claims record no medicines.
+
+```{r}
+#| label: fig-retention
+#| fig-cap: !expr 'paste0("**Continuity runs from ", N$ret_oa_kh$text, " for knee and hip osteoarthritis to ", N$ret_soft$text, " for soft-tissue conditions, and ", N$ret_inflam$text, " of inflammatory arthritis patients are seen in a second year.** Share of patients seen in two or more calendar years, by diagnostic group, ten years pooled. Companion: @tbl-retention. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; sample records.")'
+#| fig-width: 8
+#| fig-height: 4.4
+f_retention()
+```
+
+**A very short median gap and a large share of patients seen in one year only describe intense short episodes followed by loss of the patient.** Across `r N$gap_n$text` consecutive pairs of hospital contacts, the median gap is `r N$gap_med$text` days and `r N$gap_year$text` of the gaps exceed a year (@tbl-gap). A median of a week fits an active course of treatment, typically physiotherapy, and not a maintenance review.
+
+**Gout, where continuity is the treatment, is mostly seen in one year only.** Gout management relies on years of urate-lowering therapy, and stopping therapy is the clinical failure mode [@dalbeth2021]. Of `r N$gout_n$text` patients with any gout code, the mean number of gout contacts is `r N$gout_mean$text`, the median is `r N$gout_med$text` and `r N$gout_multi$text` are seen in two or more calendar years, so `r N$gout_single$text` appear in one year only (@tbl-gout). The analysis includes every patient with a gout code and counts only gout contacts, so the population is larger than the gout group of `r N$n_gout_group$text` patients in @fig-retention. The claims cannot distinguish continued collection of medicines elsewhere from stopping therapy, so the findings describe recorded contacts without an adherence estimate.
+
+**Most patients with inflammatory arthritis never reach specialist care in the claims.** Of `r N$ra_n$text` patients with an inflammatory arthritis code, the mean number of referral-level contacts is `r N$ra_mean$text` and the median is `r N$ra_med$text`, so more than half have no referral-level contact. Of patients with an inflammatory arthritis code, `r N$ra_multi$text` are seen at either level in two or more calendar years (@tbl-ra). The recommended course for rheumatoid arthritis is early treatment with disease-modifying drugs [@smolen2023]. The claims record no medicines, and primary care may treat some of the patients, so the median of zero raises a question for follow-up, with untreated disease unmeasured.
+
+### Safety and mortality {#sec-rq5-mortality}
+
+**Musculoskeletal disease rarely kills, and the mortality figures describe who dies while under musculoskeletal care and not the disease.** In-hospital case fatality over `r N$cfr_n$text` musculoskeletal admissions is `r N$cfr_pct$text`, representing `r N$cfr_deaths$text` deaths (@tbl-cfr). The count uses discharge status code 3 for death, so deaths after discharge are excluded. Annual in-hospital deaths in the sample range from `r N$inh_lo$text` to `r N$inh_hi$text` and follow the number of admissions, from `r N$inh15$text` in 2015 to `r N$inh24$text` in 2024 (@fig-mort). Cohort death counts in the member file range from `r N$mort_lo$text` in `r N$mort_y_lo$text` to `r N$mort_hi$text` in `r N$mort_y_hi$text`, with figures available only for recent snapshot years (@tbl-mortmember). An implant complication code appears for `r N$imp_t84$text` of the `r N$imp_n$text` joint replacement patients (`r N$imp_pct$text`), too few for comparison with another source (@tbl-implant).
+
+```{r}
+#| label: fig-mort
+#| fig-cap: !expr 'paste0("**In-hospital deaths follow the number of admissions, from ", N$inh15$text, " in 2015 to ", N$inh24$text, " in 2024.** In-hospital deaths among musculoskeletal admissions, by year, sample records. Companion: @tbl-mortyear. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024.")'
+#| fig-width: 8
+#| fig-height: 4
+f_mort()
+```
+
+## RQ6: Which other chronic conditions do the patients carry? {#sec-results-rq6}
+
+**Hypertension is recorded for `r N$cm_ht$text` of the patients with a hospital claim, and about one patient in `r N$cc3_one_in$text` carries three or more of the five counted conditions.** Among the `r N$n_hosp$text` patients with a hospital claim, hypertension appears in `r N$cm_ht$text`, diabetes in `r N$cm_dm$text`, ischaemic heart disease in `r N$cm_ihd$text`, dyslipidaemia in `r N$cm_dyl$text`, stroke in `r N$cm_stroke$text` and chronic kidney disease in `r N$cm_ckd$text` (@fig-comorbid). Obesity is recorded for `r N$cm_obe$text`. The denominator includes only patients with a hospital claim because the analysis searched only hospital claims for secondary diagnoses. Osteoarthritis goes with other chronic conditions, and a review of `r N$swain_k$text` studies found a prevalence ratio of `r N$swain_pr3$text` for three or more comorbidities [@swain2020]. Of the five conditions (obesity, diabetes, hypertension, ischaemic heart disease and dyslipidaemia), claims record none for `r N$cc0$text` of patients, one for `r N$cc1$text`, two for `r N$cc2$text` and three or more for `r N$cc3$text` (`r N$cc3_n$text` patients) (@fig-comorbcount). For patients with three or more conditions, musculoskeletal problems are one of several concerns and may be treated as secondary to other conditions managed at the visit.
+
+```{r}
+#| label: fig-comorbid
+#| fig-cap: !expr 'paste0("**Hypertension is recorded for ", N$cm_ht$text, " of the patients with a hospital claim and diabetes for ", N$cm_dm$text, ".** Share of the ", N$n_hosp$text, " patients with a hospital claim with the condition recorded in a diagnosis field of any hospital claim. Companion: @tbl-comorb. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; sample records.")'
+#| fig-width: 8
+#| fig-height: 4.4
+f_comorbid()
+```
+
+**Depression is recorded for `r N$cm_dep$text` of the patients, a coding rate distinct from prevalence.** Depression is one of the most reliably co-occurring conditions in people with chronic pain [@bair2003], and the claims capture the pair for only about `r N$cm_dep_per_k$text` patients per thousand. The result describes how often a mood disorder is coded beside a musculoskeletal claim.
+
+```{r}
+#| label: fig-comorbcount
+#| fig-cap: !expr 'paste0("**Of the patients with a hospital claim, ", N$cc3$text, " carry three or more of the five counted conditions.** Number of counted conditions per patient (obesity, diabetes, hypertension, ischaemic heart disease, dyslipidaemia) among patients with a hospital claim. A missing diagnosis field counts as no condition. Companion: @tbl-comorbcount. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; sample records.")'
+#| fig-width: 8
+#| fig-height: 4
+f_comorbcount()
+```
+
+## RQ7: What does the scheme pay, for which services and for which patients? {#sec-results-rq7}
+
+### Spending and what drives the growth {#sec-rq7-spending}
+
+**Spending on musculoskeletal care rose `r N$sp_fold$text`-fold, from IDR `r N$sp15$text` billion in 2015 to IDR `r N$sp24$text` billion in 2024.** Every rupiah figure is the verified amount (FKL48), projected with the participant weight and not adjusted for prices, and the ten-year total is IDR `r N$sp_total$text` billion, about `r N$sp_trn$text` trillion rupiah (@fig-cost-year). Joint replacement accounts for IDR `r N$sp_arth_bn$text` billion of the total and spinal surgery for IDR `r N$sp_spine_bn$text` billion, so the two operations together account for `r N$sp_ops_pct$text` of spending while reaching `r N$op_per_thousand$text` patients per thousand. The claimed amount and the verified amount differ by at most `r N$cv_gap_max$text`% in any year (Appendix A.2).
+
+```{r}
+#| label: fig-cost-year
+#| fig-cap: !expr 'paste0("**Musculoskeletal spending rose from ", N$sp_trn15$text, " to ", N$sp_trn24$text, " trillion rupiah between 2015 and 2024.** Projected spending on the verified amount (FKL48), by year, in current prices. Companion: @tbl-costyear and @tbl-surgcost. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.4
+f_cost_year()
+```
+
+**More people receiving more contacts explains the growth, and the price of a contact explains a small part.** In 2024, the total spending index reached `r N$idx_total$text`, with 2015 as 100. The corresponding indices are `r N$idx_pat$text` for people served, `r N$idx_vpp$text` for contacts per patient and `r N$idx_cpv$text` for average contact cost. Multiplying the three factors reproduces the total within rounding (@fig-decomp). Contacts per patient rose from `r N$vpp15$text` to `r N$vpp24$text`, and the cost of a contact rose from `r N$cpv15$text` thousand to `r N$cpv24$text` thousand rupiah in nominal terms. On a logarithmic scale, the price of a contact explains about `r N$price_log_share$text`% of the growth. The comparison uses nominal amounts because the analysis has no price index for comparison with general inflation.
+
+**The mean cost of a referral claim fell while the cost of an average contact rose, and the difference is the move of care up the system.** The mean cost of a referral claim fell from `r N$mean15$text` rupiah in 2015 to `r N$mean24$text` in 2024, and the median rose from `r N$med15$text` to `r N$med24$text` rupiah. Referral contacts rose from `r N$rtl_share15$text` of all musculoskeletal contacts to `r N$rtl_share24$text`, so the average contact cost rose while the mean referral claim cost fell.
+
+```{r}
+#| label: fig-decomp
+#| fig-cap: !expr 'paste0("**Total spending stands at ", N$idx_total$text, " in 2024 (2015 equals 100), people served at ", N$idx_pat$text, ", contacts per patient at ", N$idx_vpp$text, " and the cost of a contact at ", N$idx_cpv$text, ".** Index of total spending and of its three factors, 2015 equals 100; the three factors multiply to the total. Companion: @tbl-decomp. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15; verified amount (FKL48).")'
+#| fig-width: 8
+#| fig-height: 4.6
+f_decomp()
+```
+
+### Where the money goes {#sec-rq7-groups}
+
+**Back and spine disorders carry `r N$cost_back$text` of spending and `r N$pat_back$text` of the patients, and the ranking by patients inverts when spending is the measure.** The soft-tissue group accounts for `r N$pat_soft$text` of the patients and `r N$cost_soft$text` of spending, knee and hip osteoarthritis `r N$pat_oa_kh$text` of the patients and `r N$cost_oa_kh$text` of spending, and inflammatory arthritis `r N$pat_inflam$text` of the patients and `r N$cost_inflam$text` of spending (@fig-costgrp). Over ten years, mean spending per patient is `r N$cost_mean_back$text` million rupiah for back and spine disorders, `r N$cost_mean_oa_kh$text` million for knee and hip osteoarthritis and `r N$cost_mean_soft$text` million for the soft-tissue group. The small share of spending on inflammatory arthritis is consistent with specialist care reaching few of the patients (@sec-results-rq5).
+
+```{r}
+#| label: fig-costgrp
+#| fig-cap: !expr 'paste0("**Back and spine disorders are ", N$pat_back$text, " of the patients and ", N$cost_back$text, " of spending, and the soft-tissue group is ", N$pat_soft$text, " of the patients and ", N$cost_soft$text, " of spending.** Share of patients and share of spending on the verified amount, by diagnostic group, ten years pooled. Companion: @tbl-costgrp. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.6
+f_costgrp()
+```
+
+**Spending is highly concentrated: the top one per cent of patients carry `r N$top1$text` of spending and the top ten per cent carry `r N$top10$text`.** The top five per cent carry `r N$top5$text` and the top twenty per cent `r N$top20$text` (@fig-pareto). A measure aimed at the average musculoskeletal patient would move little money, and a measure aimed at the top tenth of patients by spending would move most of the money.
+
+```{r}
+#| label: fig-pareto
+#| fig-cap: !expr 'paste0("**The top one per cent of patients carry ", N$top1$text, " of musculoskeletal spending and the top ten per cent carry ", N$top10$text, ".** Cumulative share of spending by cumulative share of patients, lowest spending first, verified amount. Companion: @tbl-pareto. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 7
+#| fig-height: 5
+f_pareto()
+```
+
+### Where the money sits in the tariff {#sec-rq7-tariff}
+
+**Non-surgical outpatient care is `r N$sp_out_pct$text` of spending on `r N$cl_out_pct$text` of the claims, and non-surgical inpatient care is `r N$sp_inp_pct$text` of spending on `r N$cl_inp_pct$text` of the claims.** Outpatient care costs IDR `r N$sp_out_bn$text` billion across `r N$cl_out$text` claims, averaging `r N$mc_out$text` rupiah per claim. Inpatient care costs IDR `r N$sp_inp_bn$text` billion across `r N$cl_inp$text` claims at `r N$mc_inp$text` million rupiah. Joint replacement costs IDR `r N$sp_arth_bn$text` billion over `r N$cl_arth$text` claims at `r N$mc_arth$text` million rupiah, spinal surgery IDR `r N$sp_spine_bn$text` billion over `r N$cl_spine$text` claims at `r N$mc_spine$text` million, and advanced imaging IDR `r N$sp_img_bn$text` billion over `r N$cl_img$text` claims at `r N$mc_img$text` million (@fig-cost-setting). The cheapest and the dearest claim types differ by a factor of `r N$price_factor$text`, a difference that a case-mix tariff is designed to produce. The two operations cost IDR `r N$sp_ops_bn$text` billion together, `r N$ops_over_img$text` times the cost of advanced imaging.
+
+```{r}
+#| label: fig-cost-setting
+#| fig-cap: !expr 'paste0("**Outpatient care is ", N$sp_out_pct$text, " of spending, and a joint replacement claim costs ", N$mc_arth$text, " million rupiah against ", N$mc_out$text, " rupiah for an outpatient claim.** Total spending (left) and mean cost of one claim (right) by service category, ten years pooled, verified amount. Companion: @tbl-costsetting and @tbl-cbg. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.6
+f_cost_setting()
+```
+
+**The mean cost of a joint replacement episode shows no trend, and the dearest year has the fewest episodes.** The mean cost per episode ranges from `r N$arthep_lo$text` to `r N$arthep_hi$text` million rupiah across the `r N$arthep_n_years$text` years with data, and the median ranges from `r N$arthep_med_lo$text` to `r N$arthep_med_hi$text` million (@tbl-arthcost). The highest figure is `r N$arthep_hi_year$text`, on the smallest count of episodes, `r N$arthep_hi_n$text`, which is what a small denominator does and not what a price did. The analysis retains the largest case-mix group by spending, with a numeric code from the years before the field became descriptive (@tbl-cbg).
+
+## RQ8: Does access to care and to the operation follow need or membership segment? {#sec-results-rq8}
+
+### Reaching care and reaching the operation {#sec-rq8-gradients}
+
+**The gradient in joint replacement is far steeper than the gradient in reaching care at all.** The musculoskeletal served rate per 1,000 members is `r N$sv_ppu$text` for formal-sector workers, `r N$sv_pbpu$text` for the self-paying informal segment, `r N$sv_apbn$text` for the nationally subsidised segment and `r N$sv_apbd$text` for the regionally subsidised segment, a ratio of `r N$sv_ratio$text` between the highest and lowest segments. The joint replacement rate runs from `r N$sa_pbpu$text` per 100,000 members in the self-paying informal segment and `r N$sa_nw$text` among non-workers to `r N$sa_ppu$text` among formal-sector workers, `r N$sa_apbd$text` in the regionally subsidised segment and `r N$sa_apbn$text` in the nationally subsidised segment, a ratio of `r N$sa_ratio$text` (@fig-seg). The claims hold no evidence that musculoskeletal disease is `r N$sv_ratio$text` times more common in formal employment, so the paper reads the gradient in reaching care as a gradient in access, with need not measured.
+
+```{r}
+#| label: fig-seg
+#| fig-cap: !expr 'paste0("**The gradient in reaching care is ", N$sv_ratio$text, " to 1, and the gradient in being operated is ", N$sa_ratio$text, " to 1.** People served per 1,000 members (left) and joint replacements per 100,000 members (right), by membership segment, ten years pooled. Companion: @tbl-segrate, @tbl-segarth and @tbl-inverse. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4.6
+f_seg()
+```
+
+**The two subsidised segments are served least, and the regionally subsidised segment is last in reaching care and the nationally subsidised segment is last in reaching the operation.** A regionally subsidised member is `r N$sv_apbd_rel$text` times as likely as a formal-sector worker to be served at all, and joint replacement rates in the regionally subsidised and nationally subsidised segments are `r N$sa_apbd_rel$text` and `r N$sa_apbn_rel$text` times the formal-sector worker rate, respectively (@tbl-inverse). The nationally subsidised segment has the lowest rate of advanced imaging for back and spine disorders (@sec-results-rq4). The two subsidised segments account for `r N$gm_sub$text` of the membership and receive `r N$cu_apbd$text` of the joint replacements.
+
+### Holding the diagnosis constant {#sec-rq8-need}
+
+**Among patients with the same recorded diagnosis, the self-paying informal segment is operated at about three times the odds of the nationally subsidised segment.** Comparing whole segments mixes the chance of having the disease with the chance of receiving treatment for the disease. The comparison covers only `r N$oa_seg_n$text` sample patients in the knee and hip osteoarthritis diagnostic group. The scheme has found every patient, and each patient has a condition for which joint replacement is the definitive treatment, removing most of the ambiguity. Of the patients in the group, `r N$oa_seg_op$text` (`r N$oa_seg_pct$text`) received a joint replacement. The share operated is `r N$oa_pbpu$text` in the self-paying informal segment, `r N$oa_nw$text` among non-workers, `r N$oa_ppu$text` among formal-sector workers, `r N$oa_apbd$text` in the regionally subsidised segment and `r N$oa_apbn$text` in the nationally subsidised segment (@tbl-arthoa). After joint adjustment for age, sex and island, odds of operation in the self-paying informal segment are `r N$oa_or$text` times the odds in the nationally subsidised segment (logistic model, 95% interval from `r N$oa_or_lo$text` to `r N$oa_or_hi$text`). No other segment differs from the reference at the 5% level (@fig-arthmodel). The operated share for regionally subsidised patients with the diagnosis is `r N$oa_apbd$text`, close to the `r N$oa_ppu$text` for formal-sector workers. The low joint replacement rate of the regionally subsidised segment therefore arises before the diagnosis and not after.
+
+```{r}
+#| label: fig-arthmodel
+#| fig-cap: !expr 'paste0("**Among patients with knee or hip osteoarthritis, the self-paying informal segment has ", N$oa_or$text, " times the odds of a joint replacement of the nationally subsidised segment, and no other segment differs.** Odds ratios with 95% intervals from a logistic model on a logarithmic scale; dark markers exclude one. Companion: @tbl-arthmodel. Source: BPJS Kesehatan Sample Data, regular sample, 2017-2024; sample records, not weighted.")'
+#| fig-width: 8
+#| fig-height: 4.6
+f_arthmodel()
+```
+
+**Geography holds too: where a patient with the diagnosis lives changes the chance of an operation.** Within the same diagnostic group, operated shares are `r N$oi_bali$text` in Bali and Nusa Tenggara, `r N$oi_java$text` on Java, `r N$oi_suma$text` in Sumatra and `r N$oi_smp$text` in Sulawesi, Maluku and Papua together, where Maluku and Papua alone record fewer than 10 operated patients (@tbl-arthisland). In the adjusted model, the odds in Sumatra are `r N$or_oa_suma$text` times the odds in Bali and Nusa Tenggara, and only the interval for Sumatra excludes one. The eastern islands record too few operated patients to support more than the direction of the difference.
+
+### Formal inequality measures {#sec-rq8-ci}
+
+**Every measured service is concentrated among the better off, and the services that depend on a clinician's initiative are the most unequal.** The concentration index summarises the gradient in one number, with the nationally subsidised segment ranked lowest and formal-sector workers highest. A positive value denotes a service concentrated among the better off [@wagstaff1991; @odonnell2008]. The index is `r N$ci_img$text` for advanced imaging, `r N$ci_cost$text` for spending per patient, `r N$ci_arth$text` for joint replacement, `r N$ci_inp$text` for inpatient admission and `r N$ci_multi$text` for care lasting into a second year (@fig-ci). Admission to hospital, the service that is least avoidable, is the second least unequal, above only care lasting into a second year. The unit of ranking is the served patient and not the member, because the weights of the index are the patient weights of each segment.
+
+```{r}
+#| label: fig-ci
+#| fig-cap: !expr 'paste0("**Advanced imaging has the highest concentration index at ", N$ci_img$text, ", and inpatient admission and continued care the lowest at ", N$ci_inp$text, " and ", N$ci_multi$text, ".** Concentration index over the five membership segments ranked from the nationally subsidised to formal-sector workers; positive means concentrated among the better off. Companion: @tbl-ci. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 4
+f_ci()
+```
+
+**The concentration curve of joint replacement lies below the diagonal until the self-paying informal segment and crosses above the diagonal there.** The nationally subsidised segment accounts for `r N$cp_apbn$text` of the served patients and receives `r N$cu_apbn$text` of the joint replacements. The combined shares are `r N$cp_apbd$text` and `r N$cu_apbd$text` for both subsidised segments, and `r N$cp_nw$text` and `r N$cu_nw$text` including non-workers (@fig-cccurve). The self-paying informal segment lifts the curve to `r N$cu_pbpu$text` at `r N$cp_pbpu$text` of the patients. The index describes the structure of the inequality, and the claims hold no information on what was offered, declined, waited for or paid for outside the scheme, so the claims cannot identify the mechanism.
+
+```{r}
+#| label: fig-cccurve
+#| fig-cap: !expr 'paste0("**The nationally subsidised and the regionally subsidised segments hold ", N$cp_apbd$text, " of the served patients and receive ", N$cu_apbd$text, " of the joint replacements.** Concentration curve of joint replacement over the segments ranked from the poorest. The dashed line is a distribution proportional to served patients. Companion: @tbl-cccurve. Source: BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15.")'
+#| fig-width: 7
+#| fig-height: 5
+f_cccurve()
+```

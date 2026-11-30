@@ -1,0 +1,37 @@
+# Methods {#sec-methods}
+
+## Units, weights and denominators {#sec-methods-units}
+
+**The patient is the unit of analysis and is counted once per year or once over the ten years. Every projected count is weighted using the participant weight.** A patient is a member with a qualifying claim (@sec-data-cohort). Annual counts of people served include each patient once per year, while counts by province, island, age group and membership segment include each patient once over the ten years. Counts of contacts and claims include each contact or claim once. Counts of people, contacts and claims appear as sample records and weighted projections, with each table labelling the type. Shares are weighted unless a table specifies sample records as the basis. Rates by group, island, province and segment pool patients over the ten years, so the cumulative rates cannot be compared with the annual national served rate. The paper compares cumulative rates only with one another.
+
+**The analysis uses two denominators for the rates.** Rates per 100,000 or per 1,000 members use the weighted count of members in the same group within the sample's general insured population. The served rate trend uses each year's membership base and a fixed 2024 base. The fixed base shows the part of the growth that belongs to the growth of the scheme. The denominator answers how many members of the scheme are served and not how many people with musculoskeletal disease exist.
+
+## Outcomes {#sec-methods-outcomes}
+
+**The outcomes match the research questions.** The served rate and the patients at the first observed contact describe size and trend. Diagnostic group, age and sex structure, membership segment, island and province describe the patient profile. The level of care reached, contacts per patient, length of stay, the primary-care link of a referral claim, referring facility type, the emergency flag and member registration describe the care pathway. The analysis counts joint replacement, spinal surgery and advanced imaging from the case-mix group. A surgical episode is one surgery date of one patient. Early imaging for low back pain is advanced imaging within 42 days of the first recorded diagnosis. The share of patients seen in two or more calendar years, the interval between consecutive hospital contacts, contacts of gout patients and referral contacts of inflammatory arthritis patients describe continuity. Case fatality is the share of inpatient claims with death as the discharge status. The analysis counts comorbidity for eight conditions among patients with a hospital claim, and five of the eight (obesity, diabetes, hypertension, ischaemic heart disease and dyslipidaemia) enter the count of conditions per patient. The analysis treats a missing diagnosis field as no diagnosis and counts no hit for the field.
+
+## Cost on the verified amount {#sec-methods-cost}
+
+**Every rupiah figure uses the verified amount (FKL48), as verified by BPJS Kesehatan, and excludes the hospital's claimed amount (FKL47).** A claim enters a cost table when its verified amount is above zero. The analysis recalculates the cost tables from the raw hospital claims of the `r N$n_hosp$text` patients with a hospital claim. The calculation first uses the claimed amount and must exactly reproduce the earlier cost tables from the same claims. The calculation uses the verified amount only after the check (Appendix A.2). The analysis projects spending using the claim weight and reads the result as an order of magnitude on the scale of the sample. Amounts are nominal, with no price adjustment.
+
+## Measures of inequality {#sec-methods-equity}
+
+**The analysis measures inequality between membership segments using each segment's served rate and joint replacement rate, logistic models and the concentration index.** The segments are non-workers, the segments subsidised by the national budget (PBI APBN) and by local government budgets (PBI APBD), the self-paying informal segment (PBPU) and the salaried segment (PPU). The concentration index is computed over the ranking of the five segments from the nationally subsidised to formal-sector workers with the standard convenient covariance formula, and the weights are the weighted patients of each segment [@wagstaff1991; @odonnell2008]. The analysis fits logistic models to sample records without weights because the estimand is a conditional association within a defined clinical group and a population mean falls outside the estimand. The intervals are model-based. The imaging model covers patients in the back and spine group, and the joint replacement model covers patients in the knee and hip osteoarthritis group. Both models adjust for age, sex and island.
+
+## Inference and assumptions {#sec-methods-inference}
+
+**The analysis is descriptive. Describing a group as served less refers to a difference in recorded contact.** The design identifies no effect. The data cannot separate disease, access, diagnosis, coding and claim completeness, and the paper does not claim a causal effect of the membership segment on treatment. The analysis reports design-based intervals for the five headline binary indicators and model-based intervals for the odds ratios. For other figures, interpretation depends on the size of the difference and the sample count beside each figure. A cell with sample counts in the low tens supports an ordering without providing an estimate. Separate rows show missing, invalid and structurally inapplicable values. Because the tables are aggregates, the analysis imputes no values and suppresses no cells. @tbl-reading describes the interpretations each class of number can support.
+
+```{r}
+#| label: tbl-reading
+#| tbl-cap: "What each class of number in the paper can bear"
+tab(data.frame(
+  `Class of number` = c("Projected national counts and rates", "Group comparisons within the ten-year pool", "Trends between years", "Counts below about 150 sample records", "Odds ratios of the logistic models", "Cost figures", "Concentration indices"),
+  `Can bear` = c("An order of magnitude of the served population on the scale of the sample", "A ratio or an ordering between groups, with the sample count read beside the ratio",
+                 "Growth and direction on the membership base of each year", "A direction, never a ranking of single provinces or years", "A conditional association among patients with the same diagnosis",
+                 "An order of magnitude of spending in current prices and the ranking of blocks of spending", "The direction and the order of services, not the size of a welfare loss"),
+  `Cannot bear` = c("A headcount, or a prevalence of disease", "A cause of the difference", "A change in the frequency of disease", "A national statement for one province in one year",
+                    "An effect of the membership segment", "A comparison with price inflation", "A statement about members who are not served"), check.names = FALSE))
+```
+
+*Note.* The anchor gate of @sec-data-checks fixes the first rows. *Source:* this study.

@@ -1,0 +1,521 @@
+# Appendix {.unnumbered}
+
+## A.1 Companion tables {#sec-appendix-companions .unnumbered}
+
+Each table gives values plotted in a Results figure or cited in a section without display, so readers need not extract values from charts.
+
+```{r}
+#| label: tbl-flow
+#| tbl-cap: "Companion of @fig-cohort: cohort construction, sample members"
+t_flow()
+```
+
+```{r}
+#| label: tbl-band
+#| tbl-cap: "Companion of @fig-band: the case definition read through different diagnosis fields"
+t_band()
+```
+
+```{r}
+#| label: tbl-coverage
+#| tbl-cap: "Companion of @fig-coverage: per cent of referral claims in which each field is populated, by year"
+t_coverage()
+```
+
+```{r}
+#| label: tbl-anchor
+#| tbl-cap: "Companion of @fig-anchor: the 66 published values and their reproductions"
+t_anchor()
+```
+
+```{r}
+#| label: tbl-heldout
+#| tbl-cap: "Companion of @fig-anchor: the 30 set-aside values of the referral-visit file"
+t_heldout()
+```
+
+```{r}
+#| label: tbl-deff
+#| tbl-cap: "Companion of @fig-deff: design effect of the five headline binary indicators"
+t_deff()
+```
+
+```{r}
+#| label: tbl-excluded
+#| tbl-cap: "Companion of @sec-data-cohort: codes reported separately and not counted"
+t_excluded()
+```
+
+```{r}
+#| label: tbl-table1
+#| tbl-cap: "Companion of @fig-repr: the cohort against the general insured population, weighted shares in per cent"
+t_table1()
+```
+
+```{r}
+#| label: tbl-table1n
+#| tbl-cap: "Companion of @tbl-table1: the denominator behind each column"
+t_table1n()
+```
+
+```{r}
+#| label: tbl-repr
+#| tbl-cap: "Companion of @fig-repr: representation of each group against the insured population"
+t_repr()
+```
+
+```{r}
+#| label: tbl-quality
+#| tbl-cap: "Companion of @sec-data-checks: field coverage, missingness and small cells"
+t_quality()
+```
+
+```{r}
+#| label: tbl-prev
+#| tbl-cap: "Companion of @fig-prev-year: people served on two membership bases, by year"
+t_prev()
+```
+
+```{r}
+#| label: tbl-inc
+#| tbl-cap: "Companion of @fig-incidence: first contacts, by year"
+t_inc()
+```
+
+```{r}
+#| label: tbl-stable
+#| tbl-cap: "Companion of @fig-stable: people served in the closed cohort, by year"
+t_stable()
+```
+
+```{r}
+#| label: tbl-strata
+#| tbl-cap: "Companion of @fig-strata: diagnostic composition of the served population"
+t_strata()
+```
+
+```{r}
+#| label: tbl-grpyear
+#| tbl-cap: "Companion of @fig-grpyear: composition of the served population by year, per cent"
+t_grpyear()
+```
+
+```{r}
+#| label: tbl-agesex
+#| tbl-cap: "Companion of @fig-pyramid: age and sex structure of the served patients"
+t_agesex()
+```
+
+```{r}
+#| label: tbl-fmratio
+#| tbl-cap: "Companion of @fig-pyramid: female to male ratio by age band"
+t_fmratio()
+```
+
+```{r}
+#| label: tbl-agerate
+#| tbl-cap: "Companion of @fig-agerate: served rate by age band"
+t_agerate()
+```
+
+```{r}
+#| label: tbl-ageprofile
+#| tbl-cap: "Companion of @fig-ageprofile: care intensity by age band, ten-year totals within each band"
+t_ageprofile()
+```
+
+```{r}
+#| label: tbl-island
+#| tbl-cap: "Companion of @fig-island: served rate by island group"
+t_island()
+```
+
+```{r}
+#| label: tbl-islandprofile
+#| tbl-cap: "Companion of @fig-island: care profile by island group, ten-year figures"
+t_islandprofile()
+```
+
+```{r}
+#| label: tbl-provrate
+#| tbl-cap: "Companion of @fig-prov-map and @fig-prov-scatter: served rate and care profile by province"
+t_provrate()
+```
+
+```{r}
+#| label: tbl-arthprov
+#| tbl-cap: "Companion of @fig-arth-map: joint replacement rate by province, ten-year totals"
+t_arthprov()
+```
+
+```{r}
+#| label: tbl-district
+#| tbl-cap: "Companion of @sec-rq2-geography: district coverage of the sample"
+t_district()
+```
+
+```{r}
+#| label: tbl-carelevel
+#| tbl-cap: "Companion of @fig-carelevel: level of care reached"
+t_carelevel()
+```
+
+```{r}
+#| label: tbl-pathgrp
+#| tbl-cap: "Companion of @sec-rq4-surgery: care pathway by diagnostic group, rows sum to 100 per cent"
+t_pathgrp()
+```
+
+```{r}
+#| label: tbl-path
+#| tbl-cap: "Companion of @sec-rq4-surgery: the whole cohort by care pathway"
+t_path()
+```
+
+```{r}
+#| label: tbl-fktpdx
+#| tbl-cap: "Companion of @fig-fktpdx: primary-care contacts by diagnostic group"
+t_fktpdx()
+```
+
+```{r}
+#| label: tbl-fktpyear
+#| tbl-cap: "Companion of @fig-fktpyear: primary-care musculoskeletal contacts, by year"
+t_fktpyear()
+```
+
+```{r}
+#| label: tbl-visits
+#| tbl-cap: "Companion of @fig-visits: contacts per patient in ten years"
+t_visits()
+```
+
+```{r}
+#| label: tbl-visitsgrp
+#| tbl-cap: "Companion of @fig-visits: contacts per patient by diagnostic group"
+t_visitsgrp()
+```
+
+```{r}
+#| label: tbl-setting
+#| tbl-cap: "Companion of @fig-util: referral claims by setting"
+t_setting()
+```
+
+```{r}
+#| label: tbl-util
+#| tbl-cap: "Companion of @fig-util: projected contacts by level of care and year"
+t_util()
+```
+
+```{r}
+#| label: tbl-losgrp
+#| tbl-cap: "Companion of @fig-los-class: length of stay by diagnostic group"
+t_losgrp()
+```
+
+```{r}
+#| label: tbl-losclass
+#| tbl-cap: "Companion of @fig-los-class: length of stay by hospital class"
+t_losclass()
+```
+
+```{r}
+#| label: tbl-ownership
+#| tbl-cap: "Companion of @sec-rq3-levels: referral claims by facility ownership"
+t_ownership()
+```
+
+```{r}
+#| label: tbl-refrate
+#| tbl-cap: "Companion of @fig-refrate: share of referral claims linked to a primary-care visit"
+t_refrate()
+```
+
+```{r}
+#| label: tbl-referrer
+#| tbl-cap: "Companion of @fig-referrer: referral claims by type of referring facility"
+t_referrer()
+```
+
+```{r}
+#| label: tbl-refgeo
+#| tbl-cap: "Companion of @sec-rq3-gate: geography of referral events"
+t_refgeo()
+```
+
+```{r}
+#| label: tbl-emerg
+#| tbl-cap: "Companion of @fig-emerg: referral claims entering through the emergency department"
+t_emerg()
+```
+
+```{r}
+#| label: tbl-mfgeo
+#| tbl-cap: "Companion of @fig-mfprov: registration of members in the own province and district"
+t_mfgeo()
+```
+
+```{r}
+#| label: tbl-mfprov
+#| tbl-cap: "Companion of @fig-mfprov: registration in the own district, by province"
+t_mfprov()
+```
+
+```{r}
+#| label: tbl-surgvol
+#| tbl-cap: "Companion of @fig-surgvol: joint replacement and spinal surgery episodes, by year"
+t_surgvol()
+```
+
+```{r}
+#| label: tbl-site
+#| tbl-cap: "Companion of @sec-rq4-surgery: joint site of the joint replacement patients"
+t_site()
+```
+
+```{r}
+#| label: tbl-dxarth
+#| tbl-cap: "Companion of @sec-rq4-surgery: from the diagnosis of knee or hip osteoarthritis to the operation"
+t_dxarth()
+```
+
+```{r}
+#| label: tbl-daycase
+#| tbl-cap: "Companion of @sec-rq4-surgery: day-case and inpatient surgical claims, by year"
+t_daycase()
+```
+
+```{r}
+#| label: tbl-arthlos
+#| tbl-cap: "Companion of @sec-rq4-surgery: length of stay of inpatient joint replacement"
+t_arthlos()
+```
+
+```{r}
+#| label: tbl-lbpimg
+#| tbl-cap: "Companion of @sec-rq4-imaging: advanced imaging among patients with low back pain"
+t_lbpimg()
+```
+
+```{r}
+#| label: tbl-imgyear
+#| tbl-cap: "Companion of @fig-imgyear: advanced imaging claims, by year"
+t_imgyear()
+```
+
+```{r}
+#| label: tbl-imgseg
+#| tbl-cap: "Companion of @sec-rq4-imaging: advanced imaging by membership segment in the back and spine group"
+t_imgseg()
+```
+
+```{r}
+#| label: tbl-imgmodel
+#| tbl-cap: "Companion of @fig-imgmodel: odds of advanced imaging, logistic model"
+t_imgmodel()
+```
+
+```{r}
+#| label: tbl-retention
+#| tbl-cap: "Companion of @fig-retention: continuity by diagnostic group"
+t_retention()
+```
+
+```{r}
+#| label: tbl-gap
+#| tbl-cap: "Companion of @sec-rq5-continuity: gaps between consecutive hospital contacts"
+t_gap()
+```
+
+```{r}
+#| label: tbl-gout
+#| tbl-cap: "Companion of @sec-rq5-continuity: contacts of gout patients"
+t_gout()
+```
+
+```{r}
+#| label: tbl-ra
+#| tbl-cap: "Companion of @sec-rq5-continuity: referral contacts of inflammatory arthritis patients"
+t_ra()
+```
+
+```{r}
+#| label: tbl-cfr
+#| tbl-cap: "Companion of @sec-rq5-mortality: in-hospital case fatality"
+t_cfr()
+```
+
+```{r}
+#| label: tbl-mortyear
+#| tbl-cap: "Companion of @fig-mort: in-hospital deaths, by year"
+t_mortyear()
+```
+
+```{r}
+#| label: tbl-mortmember
+#| tbl-cap: "Companion of @sec-rq5-mortality: deaths recorded in the member file, by year of death"
+t_mortmember()
+```
+
+```{r}
+#| label: tbl-implant
+#| tbl-cap: "Companion of @sec-rq5-mortality: implant complication among joint replacement patients"
+t_implant()
+```
+
+```{r}
+#| label: tbl-comorb
+#| tbl-cap: "Companion of @fig-comorbid: comorbidity among patients with a hospital claim"
+t_comorb()
+```
+
+```{r}
+#| label: tbl-comorbcount
+#| tbl-cap: "Companion of @fig-comorbcount: number of counted conditions per patient"
+t_comorbcount()
+```
+
+```{r}
+#| label: tbl-costyear
+#| tbl-cap: "Companion of @fig-cost-year: spending by year, verified amount (FKL48)"
+t_costyear()
+```
+
+```{r}
+#| label: tbl-surgcost
+#| tbl-cap: "Companion of @fig-cost-year: spending on joint replacement and spinal surgery, verified amount (FKL48)"
+t_surgcost()
+```
+
+```{r}
+#| label: tbl-decomp
+#| tbl-cap: "Companion of @fig-decomp: the decomposition of spending growth, verified amount (FKL48)"
+t_decomp()
+```
+
+```{r}
+#| label: tbl-costgrp
+#| tbl-cap: "Companion of @fig-costgrp: spending by diagnostic group, verified amount (FKL48)"
+t_costgrp()
+```
+
+```{r}
+#| label: tbl-pareto
+#| tbl-cap: "Companion of @fig-pareto: concentration of spending, verified amount (FKL48)"
+t_pareto()
+```
+
+```{r}
+#| label: tbl-costsetting
+#| tbl-cap: "Companion of @fig-cost-setting: spending by service category, verified amount (FKL48)"
+t_costsetting()
+```
+
+```{r}
+#| label: tbl-cbg
+#| tbl-cap: "Companion of @fig-cost-setting: the largest case-mix groups, verified amount (FKL48)"
+t_cbg()
+```
+
+```{r}
+#| label: tbl-arthcost
+#| tbl-cap: "Companion of @sec-rq7-tariff: cost of a joint replacement episode, verified amount (FKL48)"
+t_arthcost()
+```
+
+```{r}
+#| label: tbl-segrate
+#| tbl-cap: "Companion of @fig-seg: people served by membership segment"
+t_segrate()
+```
+
+```{r}
+#| label: tbl-segarth
+#| tbl-cap: "Companion of @fig-seg: joint replacements by membership segment"
+t_segarth()
+```
+
+```{r}
+#| label: tbl-arthoa
+#| tbl-cap: "Companion of @fig-arthmodel: share operated by membership segment among knee and hip osteoarthritis patients"
+t_arthoa()
+```
+
+```{r}
+#| label: tbl-arthmodel
+#| tbl-cap: "Companion of @fig-arthmodel: odds of joint replacement, logistic model"
+t_arthmodel()
+```
+
+```{r}
+#| label: tbl-arthisland
+#| tbl-cap: "Companion of @sec-rq8-need: share operated by island group among knee and hip osteoarthritis patients. Maluku and Papua are shown with Sulawesi because the two island groups alone record fewer than 10 operated patients."
+t_arthisland()
+```
+
+```{r}
+#| label: tbl-ci
+#| tbl-cap: "Companion of @fig-ci: concentration indices"
+t_ci()
+```
+
+```{r}
+#| label: tbl-cccurve
+#| tbl-cap: "Companion of @fig-cccurve: the concentration curve of joint replacement"
+t_cccurve()
+```
+
+```{r}
+#| label: tbl-inverse
+#| tbl-cap: "Companion of @sec-rq8-gradients: the gradient at each step of the pathway, relative to formal-sector workers"
+t_inverse()
+```
+
+## A.2 Claimed and verified spending {#sec-appendix-claimed .unnumbered}
+
+**Every cost figure in the paper uses the verified amount. The appendix shows the claimed amount for comparison.** The analysis reconstructs the cost tables from raw hospital claims. The same calculation with the claimed amount first reproduced exactly the earlier cost tables from the same claims. Only after the check did the verified amount replace the claimed amount (@sec-methods-cost). The verified amount differs from the claimed amount by at most `r N$cv_gap_max$text`% in any year. The ten-year totals are IDR `r N$cv_verified_total$text` billion for the verified amount and IDR `r N$cv_claimed_total$text` billion for the claimed amount, with corresponding totals of IDR `r N$cv_verified24$text` billion and IDR `r N$cv_claimed24$text` billion in 2024. Among the `r N$cv_claims$text` claims with a musculoskeletal diagnosis, `r N$cv_missing$text` have a claimed amount but no verified amount, and `r N$cv_below$text` have a verified amount below the claimed amount.
+
+```{r}
+#| label: fig-cost-claimed
+#| fig-cap: !expr 'paste0("**The verified amount is within ", N$cv_gap_max$text, "% of the claimed amount in every year.** Verified minus claimed spending, per cent of the claimed amount, by year. Companion: @tbl-cost-verified. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.")'
+#| fig-width: 8
+#| fig-height: 3.8
+f_cost_claimed()
+```
+
+```{r}
+#| label: tbl-cost-verified
+#| tbl-cap: "Claimed and verified spending by year"
+t_h0()
+```
+
+*Note.* Weighted projection for the cohort's hospital claims with an amount above zero. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024. Weighted by PSTV15.
+
+## A.3 Where the exhibits of the earlier edition went {#sec-appendix-map .unnumbered}
+
+**Every table and every figure of the earlier edition is kept, and @tbl-exhibit-map says where each one is now.** The earlier edition numbered its tables and figures by pillar (for example Table A.1 and Figure F.1). The numbers behind each exhibit are written to the files named in the last column when the paper is rendered.
+
+```{r}
+#| label: tbl-exhibit-map
+#| tbl-cap: "Exhibits of the earlier edition and their place in this edition"
+# Reads data/exhibit_map.csv (made when the paper was restructured); the second column is the title as printed in the earlier edition.
+tab(utils::read.csv("data/exhibit_map.csv", check.names = FALSE, stringsAsFactors = FALSE))
+```
+
+*Note.* The conceptual figure of the pathway is new in this edition. *Source:* this study.
+
+{{< include sections/s_codemap.qmd >}}
+
+## A.5 Revision history {#sec-appendix-revisions .unnumbered}
+
+**The paper is revised in numbered editions, and the table lists what changed in each edition.** The table numbers in the rows of the earlier editions are the numbers of those editions (Appendix A.3).
+
+```{r}
+#| label: revision-history
+#| results: asis
+#| echo: false
+# Revision history table. Editions 1 to 4 are as published; the row of edition 5 lists the corrections of this edition, old to new, with the new figures read from the number register.
+source(file.path("R", "11_revisions.R"))
+cat(paste(c("| Edition | Date | What changed |", "|---|---|---|", ROWS_OLD, row5, row6, row7), collapse = "\n"), "\n")
+```

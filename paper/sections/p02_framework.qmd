@@ -1,0 +1,43 @@
+# Conceptual framework and hypotheses {#sec-framework}
+
+## The pathway of a person with a musculoskeletal problem in claims
+
+**Claims record four steps in the pathway for a person with a musculoskeletal problem, and the framework sets out what claims should show at each step.** A person with a musculoskeletal problem first meets the scheme in primary care. A health centre or primary clinic (*fasilitas kesehatan tingkat pertama*, FKTP) receives a capitation payment and records most diagnoses. A referral then directs the person to a hospital or specialist clinic (*fasilitas kesehatan rujukan tingkat lanjut*, FKRTL). The INA-CBG case-based tariff pays for outpatient clinics, imaging, operations and admissions. Further claims, deaths in hospital and cost appear as outcomes over the years. @fig-framework shows each step, the linked hypotheses in @tbl-hypotheses and the aspects of disease unrecorded in claims.
+
+```{r}
+#| label: fig-framework
+#| fig-cap: "**The pathway of care for musculoskeletal disease in JKN: four steps are recorded in claims and the rest is not.** Conceptual diagram, not an estimated model. Upper row: the steps of the pathway with the hypotheses of @tbl-hypotheses that concern the step. Middle row: what the claims record at the step. Dashed box: what no claim records. Source: this study."
+#| fig-width: 8
+#| fig-height: 4.6
+f_framework()
+```
+
+## Hypotheses
+
+**Seven hypotheses state what the claims should show if musculoskeletal care in JKN works as clinical guidelines intend.** The authors wrote the hypotheses after seeing earlier results from the same data. The tests are descriptive only. The paper does not claim prior registration of the hypotheses. The Discussion assesses the evidence for each hypothesis (@sec-discussion-hyp).
+
+```{r}
+#| label: tbl-hypotheses
+#| tbl-cap: "Hypotheses, the expectation in claims and the evidence that the claims cannot supply"
+tab(data.frame(
+  Hypothesis = c("H1 Served population", "H2 Level of care", "H3 The instrument", "H4 Definitive treatment", "H5 Continuity", "H6 Cost", "H7 Inequality"),
+  Expectation = c(
+    "The served rate rises over the decade, the rise reflects recorded contact with the scheme more than the frequency of disease, and the pandemic dip is visible.",
+    "Most patients are seen in primary care only, and the hospital cohort is a minority selected for severity, with more back and spine disorders and more admissions.",
+    "The start of several series and the referral link follow the dates when fields were populated, so the series before 2017 and 2019 cannot be read as change in care.",
+    "Joint replacement, spinal surgery and advanced imaging are rare and grow quickly, differ between provinces beyond the served rate, and differ between membership segments after the diagnosis is held constant.",
+    "Continuity is low for the chronic groups that need lifelong care, and specialist contact is rare for inflammatory arthritis.",
+    "Growth in spending follows volume more than price, spending is concentrated in few patients and few services, and operations cost far more per claim than outpatient care.",
+    "The gradient between membership segments is steeper for the operation than for reaching care, and every concentration index is positive."),
+  `Evidence missing from claims` = c(
+    "People who do not seek care and people outside the scheme.",
+    "Pain, function and severity, and the reason a patient was not referred.",
+    "The date a field was first completed, and the reason a field is empty.",
+    "Clinical indication for an operation, offers declined, waiting time and care paid out of pocket.",
+    "Medicines dispensed and the reason a patient does not return.",
+    "Costs paid by patients, indirect costs and the cost of medicines in primary care.",
+    "Household wealth: the membership segment is the only proxy."),
+  check.names = FALSE))
+```
+
+*Note.* The Discussion assesses the hypotheses in @sec-discussion-hyp. *Source:* this study.

@@ -1,0 +1,68 @@
+# Discussion {#sec-discussion}
+
+## Principal findings {#sec-discussion-principal}
+
+**JKN claims show a rapidly growing number of people served for musculoskeletal disease; most people served are seen only in primary care, and access to definitive services is concentrated among members who are better off.** From 2015 to 2024, the projected number served rose `r N$w_fold$text`-fold and the served rate rose `r N$rate_fold$text`-fold using each year's membership. The closed cohort observed throughout the period, however, shows no steady rise. Primary care sees `r N$fktp_to_hosp$text` times as many patients as hospitals. Spending on the verified amount rose `r N$sp_fold$text`-fold. More patients and more contacts per patient account for almost all the rise. The top ten per cent of patients represent `r N$top10$text` of spending. Joint replacement reaches the self-paying informal segment at `r N$sa_ratio$text` times the rate of the nationally subsidised segment, compared with `r N$sv_ratio$text` times for reaching care at all. The gradient persists among patients with the same recorded diagnosis.
+
+## Comparison with other studies {#sec-discussion-compare}
+
+**The served rate is far below the frequency of musculoskeletal disease in the community, and the gap is stated and not estimated.** A community survey in `r N$copcord_cities$text` Indonesian cities found knee osteoarthritis in `r N$copcord_pct$text` of `r N$copcord_n$text` adults [@kurniari2025]. Claims data give a served rate of `r N$oa_per100k$text` patients with knee and hip osteoarthritis per 100,000 members over ten years, equivalent to `r N$oa_vs_copcord$text` of the community figure of `r N$copcord_per100k$text` per 100,000 adults. The figures differ in denominator and period, so the comparison shows only orders of magnitude. The claims give no basis for estimating how many people go unrecorded. The gap is consistent with the large need for musculoskeletal rehabilitation described by the Global Burden of Disease Study [@cieza2020].
+
+**The share of back pain patients imaged early and the growth of imaging claims match international concern about low-value imaging.** Trials and guidelines on low back pain advise against routine imaging [@chou2009; @chou2011; @foster2018]. Imaging claims grew `r N$img_fold$text`-fold, compared with `r N$img_contact_fold$text`-fold for contacts. Such a pattern is a starting point for audits of overuse [@brownlee2017]. The claims cannot separate indicated from non-indicated imaging. Recorded imaging is unevenly distributed by membership segment. The imaging rate is `r N$img_ratio$text` times higher in the self-paying informal segment than in the nationally subsidised segment.
+
+**The gradient in joint replacement by membership segment is wider than the area gradients reported from European hospital data.** From the richest to the poorest area fifth, the rate of publicly funded hip replacement was `r N$cookson_en$text` times higher in England and `r N$cookson_es$text` times higher in Spain in 2009 [@cookson2015]. The European study used area-level groups whereas the JKN analysis uses membership segments, so the comparison shows the order of the gradient without yielding a like-for-like ratio. Studies in other health systems have also reported socioeconomic gradients in joint replacement [@dixon2004]. Hart called greater availability of care to members with greater means the inverse care law [@hart1971], and the finding that the gradient persists among patients with the same diagnosis points to access and not to disease, although the claims do not measure need.
+
+**Patient comorbidity is in line with reviews of osteoarthritis, while the low depression record is a coding result.** Claims record hypertension for `r N$cm_ht$text` and diabetes for `r N$cm_dm$text` of patients with a hospital claim. A review of observational studies found a higher prevalence of comorbidity with osteoarthritis than without osteoarthritis [@swain2020]. Depression is among the conditions most commonly seen with chronic pain [@bair2003]. The figure of `r N$cm_dep$text` shows how rarely claims record a depression code.
+
+**The complete absence of day-case joint replacement differs from practice in some other systems.** A systematic review of `r N$pollock_k$text` studies, mostly of poor quality, found no rise in readmission or complications after outpatient joint replacement among selected patients [@pollock2016]. For joint replacement, claims record a mean inpatient stay of `r N$alos_mean$text` days. The absence of a day-case flag may reflect a property of the service-level field.
+
+## Interpretation by hypothesis {#sec-discussion-hyp}
+
+**The claims support all seven hypotheses, with qualifications for the hypotheses on continuity and inequality.** @tbl-hyp-read gives the reading of each hypothesis.
+
+```{r}
+#| label: tbl-hyp-read
+#| tbl-cap: "Reading of the hypotheses against the evidence of the claims"
+tab(data.frame(
+  Hypothesis = c("H1 Served population", "H2 Level of care", "H3 The instrument", "H4 Definitive treatment", "H5 Continuity", "H6 Cost", "H7 Inequality"),
+  `What the claims show` = c(
+    paste0("The served rate rose ", N$rate_fold$text, "-fold on the base of the year, the pandemic lowered the rate by ", N$pand_drop$text, ", and the closed cohort peaks in 2016 at ", N$st16$text, " and stands at ", N$st24$text, " in 2024."),
+    paste0("Of the patients, ", N$share_fktp_only$text, " are seen in primary care only, and back and spine disorders are ", N$hosp_sh_back$text, " of hospital patients against ", N$fktp_sh_back$text, " of primary-care patients."),
+    paste0("The link of a referral to a primary-care visit is ", N$ref0$text, " until 2016 and ", N$ref18$text, " in 2018, and the three procedure series begin in 2017."),
+    paste0("Joint replacement reaches ", N$op_per_thousand$text, " patients per thousand, ", N$ja_n_below5$text, " of ", N$n_prov$text, " provinces record fewer than 5 per 100,000 members, and the odds of an operation are ", N$oa_or$text, " times higher for the self-paying informal segment with the diagnosis held constant."),
+    paste0("Continuity is ", N$ret_gout$text, " for gout and ", N$ret_inflam$text, " for inflammatory arthritis, the median number of referral contacts of inflammatory arthritis patients is ", N$ra_med$text, ", and continuity is ", N$ret_oa_kh$text, " for knee and hip osteoarthritis."),
+    paste0("The price of a contact explains about ", N$price_log_share$text, "% of the growth, the top ten per cent of patients carry ", N$top10$text, ", and a joint replacement claim costs ", N$price_factor$text, " times an outpatient claim."),
+    paste0("The gradient is ", N$sa_ratio$text, " to 1 for the operation and ", N$sv_ratio$text, " to 1 for reaching care, and all five concentration indices are positive.")),
+  Reading = c("Supported", "Supported", "Supported", "Supported, with the day-case result unresolved", "Supported for gout and inflammatory arthritis, not for the osteoarthritis groups", "Supported", "Supported; the regionally subsidised segment is operated at the rate of formal-sector workers once diagnosed"),
+  check.names = FALSE))
+```
+
+*Note.* The assessment is descriptive. The paper does not test any hypothesis. *Source:* this study.
+
+## Limitations {#sec-discussion-limits}
+
+**A claims record sees only the care that was delivered and paid for, and every rate in the paper is a served rate.** In comparisons between two groups, the paper compares care received, not disease carried. The resulting bias points in the same direction everywhere: groups that face more barriers appear healthier. @tbl-blind lists seven limits of claims data and explains the implications of each for the analysis.
+
+```{r}
+#| label: tbl-blind
+#| tbl-cap: "What a claims record cannot see"
+t_blind()
+```
+
+*Note.* Pain severity and function determine whether an operation is indicated. *Source:* this study.
+
+**Six results look like findings and are properties of the instrument, and each is labelled in place.** @tbl-artefacts lists the results and where each appears. The depression figure of `r N$cm_dep$text` is a coding rate. The weights project a membership of `r N$frame24$text` for 2024, but no published figure is available to check the scale. The fallback diagnostic category in the summary tables uses the label of an actual diagnostic group. In any table split by rank, the category would merge unclassified claims into the soft-tissue group. The length-of-stay table therefore shows the category separately, and the category is flagged for correction.
+
+```{r}
+#| label: tbl-artefacts
+#| tbl-cap: "Findings that are properties of the instrument"
+t_artefacts()
+```
+
+*Note.* Each item is labelled in place in the Results. *Source:* this study.
+
+**Small counts, the pooled design and the choice of methods limit the paper.** Joint replacement rests on `r N$n_arth$text` sample patients and spinal surgery on `r N$n_spine$text`. The counts support a national ten-year summary and a five-segment split, but not a province-by-year table. The comorbidity analysis uses only the entry diagnosis field and the secondary diagnosis string. The entry field is empty in 2015 and 2016. The count includes five of the eight conditions. The concentration index ranks served patients, not members. The hypotheses were written after earlier descriptions of the same data.
+
+## Implications for JKN and programme monitoring {#sec-discussion-implications}
+
+**Five indicators from claims would let BPJS Kesehatan and the Ministry of Health monitor the findings of the paper.** The share of back and spine patients who receive advanced imaging within 42 days of the first diagnosis would track low-value imaging, by membership segment. The joint replacement rate per 100,000 members by province and membership segment would track access to the operation. The share of referral claims with a link to a primary-care visit would track the primary-care gate from 2019. The share of gout and inflammatory arthritis patients seen in a second calendar year, with specialist contact for inflammatory arthritis, would track continuity. The shares of spending for the top ten per cent of patients and for operations would track concentration. The paper presents indicators already calculable from claims. The paper sets no targets for the indicators.

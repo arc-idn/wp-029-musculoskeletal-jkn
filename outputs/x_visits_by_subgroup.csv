@@ -1,0 +1,8 @@
+grp,n_pts,mean_visits,median_visits,p90_visits
+Nyeri Punggung & Tulang Belakang (M54/M51/M50/M47/M48),106744,12.5,4,28
+Osteoartritis Lutut/Panggul (M16/M17),8813,12.91,5,32
+Osteoartritis Lain (M15/M18/M19),29807,6.07,3,13
+Artritis Reumatoid & Inflamasi (M05/M06/M45/M07/M08),40831,3.56,2,8
+Gout (M10/M11),22295,3.29,2,7
+Osteoporosis (M80/M81),786,4.83,2,10
+MSK Lainnya (M70-79 dll),226234,2.36,1,5

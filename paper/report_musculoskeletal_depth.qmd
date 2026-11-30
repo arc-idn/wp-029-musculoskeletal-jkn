@@ -1,0 +1,2553 @@
+---
+title: "Musculoskeletal Care Under Indonesia's National Health Insurance"
+subtitle: "BPJS Kesehatan Sample Data | regular sample | ICD-10 M05-M08, M10-M19, M45, M47-M48, M50-M54, M70-M81, joint replacement and spinal surgery (INA-CBG) | FKTP + FKRTL | 2015-2024 | weighted by PSTV15"
+author: "ARC Research Center, Non-Communicable Diseases (NCD-R-01)"
+date: "2026-11-07"
+date-format: "[Edition 4,] D MMMM YYYY"
+pagetitle: "Musculoskeletal care under JKN | ARC Institute"
+lang: en-GB
+format:
+  html:
+    theme: [default, py/_arc/arc-report.scss]
+    css: py/arc_report_quarto.css
+    toc: true
+    toc-location: left
+    toc-depth: 3
+    toc-expand: 1
+    toc-title: Contents
+    grid:
+      sidebar-width: 300px
+      body-width: 880px
+      margin-width: 60px
+    number-sections: false
+    embed-resources: true
+    anchor-sections: true
+    code-fold: true
+    code-tools: true
+    code-summary: "Code"
+    fig-width: 8
+    fig-height: 5
+    fig-format: svg
+execute:
+  echo: true
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{=html}
+<!--
+==============================================================================
+NCD-R-01  Musculoskeletal care under JKN, 2015-2024  (canonical report, English)
+
+HOW TO RUN IN RSTUDIO
+  1. Open NCD-R-01.Rproj (in the parent folder) in RStudio.
+  2. Open this file, analysis/report_musculoskeletal_depth.qmd, and press Render
+     (terminal alternative: quarto render report_musculoskeletal_depth.qmd from analysis/).
+     Output: analysis/report_musculoskeletal_depth.html. The numbers behind every exhibit go to analysis/outputs/tables/
+     and one workbook of all of them to analysis/outputs/musculoskeletal_depth_tables.xlsx.
+  The report starts from the aggregate tables of the engine run of 5 September 2026 (data/frozen/engine_2026-09-05/) and
+  needs no database. If data/raw/msk_fkrtl_claims.csv.gz exists (made by R/00_extract.R), comorbidity and spending are
+  recomputed from those raw hospital claims, spending on the verified amount FKL48; the render first checks that the raw
+  rows reproduce the frozen comorbidity counts and, summed on the claimed amount FKL47, the frozen spending tables.
+  Needs R (bit64 package) for the first chunk and Python (pandas, matplotlib, openpyxl) for the rest.
+
+FLOW
+  data/frozen/engine_2026-09-05/*.csv     the aggregate tables of the engine run of 5 September 2026 (91 files)
+  musculoskeletal_jkn_aggregates.rds      the same run's bundle with the patient table (stays at this path: paper-build reads it)
+  data/raw/msk_fkrtl_claims.csv.gz        optional: hospital claims of the case patients, from R/00_extract.R
+  R/10_effective_tables.R                 step 1 of every render: writes outputs/*.csv (frozen tables, four corrected,
+                                          comorbidity and spending from raw claims when they exist)
+  R/comorbidity.R, R/costs.R, R/concentration.R   the recomputations that script runs
+  py/arc_exhibits.py, py/arc_text.py      exhibit helpers, and the sentences that quote spending, comorbidity or an index
+  py/_arc/, py/arc_mpl.py, py/arc_report_quarto.css   ARC house style (copies)
+  geo/                                    province boundaries
+  R/00_extract.R                          database step, raw rows only, run by an authorised person
+  R/sql_engine/01_engine_musculoskeletal.R, 02_extras_musculoskeletal.R, 03_anchor_gate_musculoskeletal.R
+                                          the database engine, extras and anchor gate that wrote data/frozen (kept for the record)
+  outputs/                                everything the render writes
+==============================================================================
+-->
+```
+
+```{python}
+#| label: setup
+#| include: false
+# Render options and the working folder. Quarto runs this file from analysis/ (the folder that holds R/, py/ and data/);
+# stop with a clear message if it does not. Every figure is a vector SVG and nothing is cached, so every render recomputes
+# everything. Reads nothing; sets the Python path and the figure format.
+import sys
+from pathlib import Path
+if not (Path("py").is_dir() and Path("data/frozen/engine_2026-09-05").is_dir()):
+    raise RuntimeError("Render this file from inside the analysis folder of NCD-R-01 (it holds py/, R/ and data/frozen/); see README.md.")
+sys.path.insert(0, "py")
+from matplotlib_inline.backend_inline import set_matplotlib_formats
+set_matplotlib_formats("svg")
+```
+
+```{python}
+#| label: pkg
+# Packages. If one is missing, rendering stops and names it. Reads nothing; writes nothing.
+import importlib.util, shutil
+need = {"numpy": "numpy", "pandas": "pandas", "matplotlib": "matplotlib", "openpyxl": "openpyxl",
+        "IPython": "ipython", "cycler": "cycler"}
+missing = [pip for mod, pip in need.items() if importlib.util.find_spec(mod) is None]
+if missing:
+    raise RuntimeError("Install first: pip install " + " ".join(missing) + " (see data/requirements-lock.txt)")
+if shutil.which("Rscript") is None:
+    raise RuntimeError("Rscript was not found on the PATH: the first step of this report is written in R (package bit64).")
+```
+
+```{python}
+#| label: prep
+#| include: false
+# Step 1: write the tables the report reads into outputs/ (R/10_effective_tables.R). Reads data/frozen/engine_2026-09-05/,
+# musculoskeletal_jkn_aggregates.rds and, if present, data/raw/msk_fkrtl_claims.csv.gz; writes outputs/*.csv and outputs/basis.json.
+import arc_data
+BASIS = arc_data.prepare()
+```
+
+```{python}
+#| label: load
+# Load the effective tables and the objects used across the report. Each short name below is one table of outputs/ (the
+# engine's aggregates), read through D(); the sentences that quote spending, comorbidity or an index come from arc_text.build_text().
+# Reads outputs/*.csv; writes nothing.
+import json, math
+import numpy as np
+import pandas as pd
+import matplotlib
+import matplotlib.pyplot as plt
+from matplotlib.ticker import FuncFormatter
+from arc_exhibits import (D, n, newfig, zero_base, thousands, show, tbl, fig_caption, write_workbook, provinces, MAP_CMAP, f3, log_ticks,
+                          NAVY, BLUE, TEAL, AMBER, RED, GREEN, GREY, LGREY, SEQ)
+from arc_report import peta_pilar, big_nums, box, unit_badge
+import arc_text
+T = arc_text.build_text(BASIS)
+CLAIMS_ROUTE = BASIS["route"] == "claims"
+
+flow   = D("eng_cohort_flow").iloc[0]
+strata = D("eng_strata_patient")
+prev   = D("eng_prev_year_total")
+anchor = D("anchor_results")
+band   = D("x_specification_band")
+deff   = D("x_design_effect")
+dec    = D("x_cost_decomposition")
+ci     = D("x_concentration_index")
+segarth= D("eng_ses_gradient_arth")
+segall = D("eng_ses_gradient")
+cost_y = D("eng_cost_year")
+
+N_MEMBER   = int(flow["member_cohort"])
+N_FKRTL    = int(flow["any_fkrtl_claim"])
+N_MSK_RTL  = int(flow["msk_dx_pts"])
+N_COHORT   = int(flow["analytic_cohort"])
+N_FKTP     = int(flow["fktp_msk_pts"])
+WT_2024    = float(prev.loc[prev.yr == 2024, "wt_pts"].iloc[0])
+WT_2015    = float(prev.loc[prev.yr == 2015, "wt_pts"].iloc[0])
+SPEND_2024 = float(cost_y.loc[cost_y.yr == 2024, "total_bil_idr"].iloc[0])
+SPEND_2015 = float(cost_y.loc[cost_y.yr == 2015, "total_bil_idr"].iloc[0])
+ARTH_RICH  = float(segarth.loc[segarth.segmen == "PBPU (Mandiri)", "rate_per100k"].iloc[0])
+ARTH_POOR  = float(segarth.loc[segarth.segmen == "PBI APBN", "rate_per100k"].iloc[0])
+CI_IMG     = float(ci.loc[ci.indicator == "Any advanced imaging", "concentration_index"].iloc[0])
+CI_ARTH    = float(ci.loc[ci.indicator == "Any joint replacement", "concentration_index"].iloc[0])
+```
+
+```{python}
+#| label: headline
+# Headline numbers: four cards (people served, spending, joint replacement ratio, concentration index). Reads the objects of the load chunk (outputs/*.csv).
+big_nums([
+    (f"{WT_2024/1e6:,.1f} m", "people with a musculoskeletal contact under JKN in 2024, projected"),
+    (f"{SPEND_2024/1e3:,.1f} tn", "rupiah of musculoskeletal spending in 2024, projected"),
+    (f"{ARTH_RICH/ARTH_POOR:,.0f} x", "joint replacement rate, self-paying informal against nationally subsidised", "decline"),
+    (f"{CI_IMG:+.2f}", "concentration index for advanced imaging, positive is pro-rich", "decline"),
+])
+```
+
+```{python}
+#| label: pillarmap
+# Pillar map: links to the thirteen pillars below. Reads nothing; writes nothing.
+peta_pilar([
+    ("foundation", "F", "Foundation"),
+    ("table-1", "T", "Table 1"),
+    ("burden", "A", "Burden and demography"),
+    ("primary-care", "B", "Primary care"),
+    ("referral-care", "C", "Referral care"),
+    ("connectivity", "D", "Referral and connectivity"),
+    ("geography", "E", "Geography"),
+    ("process", "F2", "Process and outcome"),
+    ("comorbidity", "G", "Comorbidity"),
+    ("economics", "H", "Economics"),
+    ("equity", "I", "Equity"),
+    ("data-quality", "Q", "Data quality"),
+    ("methods", "M", "Methods"),
+], intro="Thirteen pillars. Each opens with the question it answers; its sections are tabs and its sub-analyses are headings inside a tab.")
+```
+
+# Study at a glance {#glance}
+
+This report measures what Indonesia's national health insurance actually did for people with musculoskeletal disease between 2015 and 2024, and what it cost. The unit of analysis is the person, the population is the one per cent household sample of JKN members maintained by BPJS Kesehatan, and every population figure is projected with the released participant weight. Musculoskeletal disease is the largest single contributor to years lived with disability in Indonesia and almost none of that burden is fatal, so it is invisible to mortality statistics and visible in a claims record only when somebody seeks care. What follows is therefore a measurement of served burden, not of prevalence: it counts the people the system saw.
+
+`{python} T["glance_spend"]`
+
+The second finding is that access to the definitive treatments does not follow need. A member of the self-paying informal segment receives a joint replacement at 56 per 100,000 and a member of the nationally subsidised poor segment at 4 per 100,000, a ratio of thirteen. Restricting the comparison to people who already carry a recorded diagnosis of knee or hip osteoarthritis, so that need is held constant by construction, the self-paying informal segment is still three times as likely to be operated. The gradient in advanced imaging for low back pain runs the same way and is steeper still.
+
+The third finding is that the register sees the working-age population more than the old. The served rate peaks at 19,623 per 100,000 in the 40 to 59 age band and falls to 15,635 among people aged 60 and over. In a disease group whose true prevalence rises monotonically with age, a served rate that turns down after 60 is a statement about access, not about biology.
+
+# Pillar F. Foundation {#foundation}
+
+::: {.domain-box}
+F Pillar F · cohort construction · case definition · validation against published statistics · weighting
+:::
+::: {.domain-sub}
+**Question:** how was the cohort built, how sensitive are the counts to the case definition, and does the sample reproduce what BPJS Kesehatan published about itself?
+:::
+
+
+::: {.panel-tabset}
+## F.1 Cohort construction
+
+The analytic cohort is 435,510 sample members with at least one musculoskeletal contact, drawn from a member file of 2,590,751. Of that member file, 976,214 people made any referral-level claim over the ten years. Applying the musculoskeletal diagnosis set to the referral record identifies 121,308 people, and applying it to the primary-care record identifies 395,575. The union of the two, which is the analytic cohort, is 435,510. The gap between the two routes is the first substantive result in the report: primary care sees three times as many musculoskeletal patients as the hospital system does, and 74 per cent of the cohort is never seen at referral level at all.
+
+```{python}
+#| label: t-flow
+# Table F.1: Cohort construction. Reads outputs/eng_cohort_flow.csv; the table is also written to outputs/tables/.
+steps = pd.DataFrame({
+    "Step": ["Sample members in the file",
+             "Members with any referral-level claim, 2015 to 2024",
+             "Members with a musculoskeletal diagnosis at referral level",
+             "Members with a musculoskeletal diagnosis in primary care",
+             "Members with a joint replacement claim",
+             "Members with a spinal surgery claim",
+             "Analytic cohort, either route"],
+    "People": [N_MEMBER, N_FKRTL, N_MSK_RTL, N_FKTP,
+               int(flow["arth_pts"]), int(flow["spine_pts"]), N_COHORT],
+})
+steps["Share of the member file"] = (100 * steps["People"] / N_MEMBER).round(2)
+tbl(steps, unit="person", basis="sample", prec=0,
+    note="Counts are sample records, not projected, because a participant flow is a statement about the file.", name="tbl_flow", title='Table F.1: Cohort construction · Unit: person')
+```
+
+```{python}
+#| label: f-flow
+# Figure F.1: Cohort construction. Reads outputs/the objects above; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.2)
+lab = ["Member file", "Any referral claim", "MSK at referral", "MSK in primary care", "Analytic cohort"]
+val = [N_MEMBER, N_FKRTL, N_MSK_RTL, N_FKTP, N_COHORT]
+bars = ax.barh(range(len(lab))[::-1], val, color=[GREY, BLUE, NAVY, TEAL, AMBER], height=0.62)
+ax.set_yticks(range(len(lab))[::-1]); ax.set_yticklabels(lab)
+ax.set_xlabel("people in the sample")
+ax.xaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:,.0f}"))
+ax.set_xlim(0, max(val) * 1.15)
+for b, v in zip(bars, val):
+    ax.text(v * 1.01, b.get_y() + b.get_height() / 2, f"{v:,.0f}", va="center", fontsize=9, color="#334155")
+ax.set_title("Primary care sees three times the musculoskeletal patients that hospitals see")
+show(fig)
+fig_caption(unit="person", basis="sample", note="Companion values in the table above.", title='Figure F.1: Cohort construction')
+```
+
+## F.2 Case definition and its specification band
+
+The case definition is not a single choice and the report states the band rather than a preferred rule. A musculoskeletal case is a claim carrying an ICD-10 code in the set M05 to M08, M10 to M19, M45, M47 to M48, M50 to M54, M70 to M79 and M80 to M81, in any of the four diagnosis fields or in the secondary diagnosis string. Acute injury codes in the S chapter and neoplasm codes are outside the set by construction, because a fractured femur and an osteoarthritic hip are different clinical problems that happen to share an anatomy.
+
+### F.2.1 The band across diagnosis fields
+
+Reading only the primary diagnosis field recovers 52,595 patients; reading any of the four diagnosis fields plus the secondary diagnosis string recovers 121,308. The widest definition is therefore 2.3 times the narrowest, and no result in this report would survive a change of definition unchanged. The widest definition is adopted, for the reason set out in the next sub-section: two of the four fields are entirely empty in the first two years of the series, so a narrow definition does not merely shrink the cohort, it deletes two years of it.
+
+```{python}
+#| label: t-band
+# Table F.2: The band across diagnosis fields. Reads outputs/x_specification_band.csv; the table is also written to outputs/tables/.
+b = band.rename(columns={"specification": "Case definition", "patients": "People",
+                         "claims": "Claims", "pct_of_adopted": "Share of the adopted definition, per cent"})
+tbl(b, unit="person", basis="sample", prec=1,
+    note="Applied to the referral record only, so the counts are the referral-level cohort and not the analytic cohort.", name="tbl_band", title='Table F.2: The band across diagnosis fields · Unit: person')
+```
+
+```{python}
+#| label: f-band
+# Figure F.2: The band across diagnosis fields. Reads outputs/x_specification_band.csv; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.4)
+bb = band.sort_values("patients")
+ax.barh(range(len(bb)), bb["patients"], color=[NAVY if s.endswith("(adopted)") else BLUE for s in bb["specification"]], height=0.6)
+ax.set_yticks(range(len(bb)))
+ax.set_yticklabels([s.replace(" (adopted)", "") for s in bb["specification"]], fontsize=9)
+ax.set_xlabel("people identified at referral level")
+ax.xaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:,.0f}"))
+ax.set_xlim(0, bb["patients"].max() * 1.15)
+for i, v in enumerate(bb["patients"]):
+    ax.text(v * 1.01, i, f"{v:,.0f}", va="center", fontsize=9, color="#334155")
+ax.set_title("The widest case definition finds 2.3 times the patients of the narrowest")
+show(fig)
+fig_caption(unit="person", basis="sample", title='Figure F.2: The band across diagnosis fields')
+```
+
+### F.2.2 Why the widest definition is the adopted one
+
+The entry diagnosis field and the primary diagnosis field are completely absent in 2015 and 2016, populated in zero per cent of claims in both years, and populated in effectively every claim from 2018 onward. The admission diagnosis field and the secondary diagnosis string are populated throughout. A case definition resting on the entry field alone would therefore report a musculoskeletal burden of zero for the first two years of the series and a spurious jump in 2017, and would look like a real epidemiological event rather than a change of data capture.
+
+The same discontinuity governs which series may start in 2015 and which may not. The case-mix group field is numeric until the end of 2016 and descriptive text from 2017, so any procedure identified by the text of its case-mix group, which includes joint replacement, spinal surgery and advanced imaging, cannot be counted before 2017. Those three series therefore begin in 2017 throughout this report, and the absence before that date is a property of the instrument and not a zero.
+
+```{python}
+#| label: t-coverage
+# Table F.3: Why the widest definition is the adopted one. Reads outputs/x_field_coverage_year.csv; the table is also written to outputs/tables/.
+cov = D("x_field_coverage_year").rename(columns={
+    "yr": "Year", "pct_fkl15a": "Entry diagnosis", "pct_fkl16": "Admission diagnosis",
+    "pct_fkl17a": "Primary diagnosis", "pct_fkl18": "Discharge diagnosis",
+    "pct_sdx": "Secondary diagnosis", "pct_cbg_numeric": "Case-mix group is numeric"})
+tbl(cov, unit="claim", basis="sample", prec=1,
+    note="Per cent of referral claims in which the field is populated. The last column is the share of claims whose case-mix group is a number rather than descriptive text.", name="tbl_coverage", title='Table F.3: Why the widest definition is the adopted one · Unit: claim')
+```
+
+```{python}
+#| label: f-coverage
+# Figure F.3: Why the widest definition is the adopted one. Reads outputs/x_field_coverage_year.csv; draws the chart as inline SVG.
+cov2 = D("x_field_coverage_year")
+fig, ax = newfig(9, 4.4)
+for c, lab, col in [("pct_fkl15a", "Entry diagnosis", NAVY), ("pct_fkl16", "Admission diagnosis", TEAL),
+                    ("pct_fkl17a", "Primary diagnosis", AMBER), ("pct_sdx", "Secondary diagnosis", GREEN),
+                    ("pct_cbg_numeric", "Case-mix group numeric", RED)]:
+    ax.plot(cov2["yr"], cov2[c], marker="o", ms=4, lw=2, label=lab, color=col)
+ax.set_ylim(0, 108); ax.set_xlabel("year"); ax.set_ylabel("per cent of claims populated")
+ax.legend(ncols=3, fontsize=8.5, loc="lower center", bbox_to_anchor=(0.5, -0.5))
+ax.set_title("Two diagnosis fields are empty in 2015 and 2016, and the case-mix group changes type in 2017")
+show(fig)
+fig_caption(unit="claim", basis="sample", note="Companion values in the table above.", title='Figure F.3: Why the widest definition is the adopted one')
+```
+
+## F.3 Validation against the published sample statistics
+
+Before any estimate of our own, the analysis reproduces the figures BPJS Kesehatan published about this sample. The published document is the Buku Data Sampel BPJS Kesehatan Tahun 2015-2020, edition of 2021, whose tables 4 to 6 describe the participant file and whose tables 10 to 12 describe the referral-visit file. The participant frame of that edition holds 2,200,960 people, and the partition of the member table labelled 2019-2020 holds exactly that number, which is what binds our frame to theirs.
+
+Sixty-six published values were transcribed with their table and page. Thirty-six were used to fix the specification and thirty were set aside before the analysis ran, so that they could test it rather than confirm it. Every one of the sixty-six reproduces. The largest gap anywhere in the comparison is one hundredth of a percentage point.
+
+```{python}
+#| label: t-anchor
+# Table F.4: Validation against the published sample statistics. Reads outputs/anchor_results.csv; the table is also written to outputs/tables/.
+a = anchor.copy()
+a["Set"] = np.where(a["gate"] == "in_gate", "Used to fix the specification", "Set aside before the run")
+show_a = a[["anchor_id", "Set", "table_no", "page", "characteristic", "level_label",
+            "published_pct", "reproduced_pct", "pct_gap"]].rename(columns={
+    "anchor_id": "Id", "table_no": "Published table", "page": "Page",
+    "characteristic": "Characteristic", "level_label": "Level",
+    "published_pct": "Published, per cent", "reproduced_pct": "Reproduced, per cent",
+    "pct_gap": "Gap, percentage points"})
+tbl(show_a, unit="published value", basis="weighted", prec=2,
+    note="Source: BPJS Kesehatan, Buku Data Sampel BPJS Kesehatan Tahun 2015-2020, edition of 2021, tables 4, 5, 6, 10, 11 and 12.", name="tbl_anchor", title='Table F.4: Validation against the published sample statistics · Unit: published value', source='BPJS Kesehatan, Buku Data Sampel BPJS Kesehatan Tahun 2015-2020 (2021 edition), Tables 4 to 12, and BPJS Kesehatan Sample Data, regular sample')
+```
+
+```{python}
+#| label: f-anchor
+# Figure F.4: Validation against the published sample statistics. Reads outputs/anchor_results.csv; draws the chart as inline SVG.
+fig, ax = newfig(9, 5.0)
+a2 = anchor.sort_values("published_pct")
+y = np.arange(len(a2))
+ax.hlines(y, a2["published_pct"], a2["reproduced_pct"], color=LGREY, lw=1.4)
+ax.scatter(a2["published_pct"], y, s=26, color=NAVY, label="published", zorder=3)
+ax.scatter(a2["reproduced_pct"], y, s=18, color=AMBER, label="reproduced", zorder=4)
+ax.set_yticks([]); ax.set_xlabel("per cent")
+ax.set_xscale("symlog", linthresh=0.1)
+ax.legend(loc="lower right")
+ax.set_title("Sixty-six published values against their reproductions, the largest gap being 0.01 points")
+show(fig)
+fig_caption(unit="published value", basis="weighted",
+            note="One row per published value, ordered by size. The two markers coincide at this scale for every row.", title='Figure F.4: Validation against the published sample statistics', source='BPJS Kesehatan, Buku Data Sampel BPJS Kesehatan Tahun 2015-2020 (2021 edition), Tables 4 to 12, and BPJS Kesehatan Sample Data, regular sample')
+```
+
+### F.3.1 What the reproduction had to get right
+
+The published tables report weighted shares, not record counts, and the distinction is not cosmetic. The weights in this sample project to a membership of 254 million, while the column headed Jumlah in the published tables sums to the sample size of 2,200,960. Read as record counts, the published segment distribution disagrees with the file by up to eighteen percentage points: the published share of nationally subsidised members is 41.22 per cent against an unweighted 32.09 per cent, and the published share of self-paying informal members is 12.76 per cent against an unweighted 20.58 per cent. Read as weighted shares, every value agrees to the last published digit. The document says so in one sentence on page 25, and that sentence is the difference between a validated analysis and a plausible one.
+
+The consequence for any work on this sample is direct. Weighting is not an optional refinement that makes national projection possible; it is the condition under which the file matches its own documentation. An unweighted table of member characteristics from this sample is not a description of the sample as published, and the direction of the error is systematic rather than random, understating the subsidised segments and overstating the self-paying ones.
+
+### F.3.2 What the set-aside values tested
+
+The thirty values set aside cover the referral-visit file, which is the universe this report actually analyses, and they were chosen for that reason. They include the total number of referral visits in 2019 and 2020, the distribution of those visits across facility ownership and facility type, the distribution across membership segment and ward class, and the ten most frequent entry diagnoses. The visit total reproduces at 1,762,295 against a published 1,762,637, a difference of 342 visits or 0.02 per cent, and every distributional value reproduces to within 0.01 percentage points.
+
+That matters more than the participant-file agreement, because the participant file is a static description while the visit file carries the fields this report depends on: the diagnosis that defines a case, the ownership that defines a provider, the segment that defines the equity axis. One of the ten set-aside diagnoses, M54 dorsalgia, is itself a musculoskeletal code, and it reproduces at 2.45 per cent against a published 2.45 per cent. The instrument that identifies the cases in this report has been checked against its own publisher.
+
+```{python}
+#| label: t-heldout
+# Table F.5: What the set-aside values tested. Reads outputs/anchor_results.csv; the table is also written to outputs/tables/.
+ho = anchor[anchor["gate"] == "held_out"][["anchor_id", "characteristic", "level_label",
+                                           "published_n", "reproduced_n", "published_pct",
+                                           "reproduced_pct", "pct_gap"]].rename(columns={
+    "anchor_id": "Id", "characteristic": "Characteristic", "level_label": "Level",
+    "published_n": "Published count", "reproduced_n": "Reproduced count",
+    "published_pct": "Published, per cent", "reproduced_pct": "Reproduced, per cent",
+    "pct_gap": "Gap, percentage points"})
+tbl(ho, unit="published value", basis="weighted", prec=2,
+    note="The referral-visit file of the 2015-2020 edition, 1,762,637 published visits. Reproduced counts are the weighted share applied to the reproduced visit total.", name="tbl_heldout", title='Table F.5: What the set-aside values tested · Unit: published value', source='BPJS Kesehatan, Buku Data Sampel BPJS Kesehatan Tahun 2015-2020 (2021 edition), Tables 4 to 12, and BPJS Kesehatan Sample Data, regular sample')
+```
+
+## F.4 Weighting, uncertainty and the household design effect
+
+Every projected figure in this report multiplies the participant weight, which ranges from about 0.9 to 50 and projects the sample to the national membership. The sample is drawn by household, and the household identifier is released, so intervals can be computed against the design that produced the data rather than against an approximation. Both are reported here because they differ, and because the difference runs the opposite way to the intuition.
+
+For all five headline binary indicators the household-clustered linearised standard error is smaller than the weight-only approximation, with a ratio of variances between 0.59 and 0.92. Musculoskeletal care is dispersed across households rather than concentrated within them, so treating the weighted sample as if it were a simple random sample of individuals overstates the uncertainty by up to a third for the rarest outcomes. A report that presents a weight-only interval as though it were design-based is making a claim it has not earned, in either direction; the interval below is the design-based one.
+
+```{python}
+#| label: t-deff
+# Table F.6: Weighting, uncertainty and the household design effect. Reads outputs/x_design_effect.csv; the table is also written to outputs/tables/.
+LBL = {"any_arth": "Received a joint replacement", "any_img": "Received advanced imaging",
+       "any_inp": "Admitted to hospital", "any_fktp": "Seen in primary care",
+       "any_spine": "Received spinal surgery"}
+d2 = deff.copy()
+d2["Indicator"] = d2["indicator"].map(LBL)
+d2 = d2[["Indicator", "estimate_pct", "lo_pct", "hi_pct", "se_cluster", "se_weight_only", "deff", "n_clusters"]]
+d2.columns = ["Indicator", "Estimate, per cent", "Lower bound", "Upper bound",
+              "Clustered standard error", "Weight-only standard error", "Variance ratio", "Households"]
+tbl(d2, unit="person", basis="weighted", prec=3,
+    note="Bounds are 95 per cent, linearised over households. The variance ratio is the clustered variance divided by the weight-only variance; below one means the weight-only interval is too wide.", name="tbl_deff", title='Table F.6: Weighting, uncertainty and the household design effect · Unit: person')
+```
+
+```{python}
+#| label: f-deff
+# Figure F.5: Weighting, uncertainty and the household design effect. Reads outputs/x_design_effect.csv; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.2)
+dd = deff.copy(); dd["lab"] = dd["indicator"].map(LBL)
+y = np.arange(len(dd))
+ax.barh(y, dd["deff"], color=[TEAL if v < 1 else AMBER for v in dd["deff"]], height=0.55)
+ax.axvline(1, color=RED, lw=1.4, ls="--")
+ax.text(1.01, len(dd) - 0.4, "equal variance", color=RED, fontsize=8.5)
+ax.set_yticks(y); ax.set_yticklabels(dd["lab"], fontsize=9)
+ax.set_xlim(0, 1.2); ax.set_xlabel("clustered variance divided by weight-only variance")
+ax.set_title("Household clustering makes every headline interval tighter, not wider")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure F.5: Weighting, uncertainty and the household design effect')
+```
+
+## F.5 Codes reported separately rather than counted
+
+Two code groups are held outside the case definition and reported on their own. Orthopaedic implant status, Z96.6, appears for 239 people and describes a state rather than an episode of disease; counting it as musculoskeletal morbidity would double-count the arthroplasty population it follows. Implant complication, T84, appears for 407 people and is reported in the process pillar as a safety signal rather than in the burden pillar as a case. Screening, personal-history and in-situ codes are excluded from the active denominator throughout, in line with the house rule for claims work.
+
+```{python}
+#| label: t-excluded
+# Table F.7: Codes reported separately rather than counted. Reads outputs/eng_excluded_codes.csv; the table is also written to outputs/tables/.
+ex = D("eng_excluded_codes").rename(columns={
+    "z966_implant_pts": "Orthopaedic implant status, Z96.6",
+    "t84_implant_complic_pts": "Implant complication, T84"}).T.reset_index()
+ex.columns = ["Code group", "People"]
+tbl(ex, unit="person", basis="sample", prec=0,
+    note="Held outside the case definition and reported in their own right.", name="tbl_excluded", title='Table F.7: Codes reported separately rather than counted · Unit: person')
+```
+
+:::
+
+# Pillar T. Table 1 {#table-1}
+
+::: {.domain-box}
+T Pillar T · cohort against the general insured population · representation
+:::
+::: {.domain-sub}
+**Question:** who are the patients, and how do they differ from the insured population?
+:::
+
+
+::: {.panel-tabset}
+## T.1 The cohort against the general insured population
+
+The served cohort is not a miniature of the insured population and the differences are large enough to shape every subsequent comparison. Women are 57.0 per cent of the cohort against 48.8 per cent of the membership. People aged 40 to 59 are 44.6 per cent of the cohort against 27.7 per cent of the membership. Children under 18 are 4.4 per cent against 18.5 per cent. None of that is surprising for a disease group dominated by degenerative and inflammatory joint disease, and it is stated here because a reader comparing the cohort to a national figure needs to know which of the two populations is being described.
+
+```{python}
+#| label: t-table1
+# Table T.1: The cohort against the general insured population. Reads outputs/eng_table1.csv; the table is also written to outputs/tables/.
+t1 = D("eng_table1").rename(columns={
+    "char": "Characteristic", "level": "Level", "FKTP": "Primary care, per cent",
+    "FKRTL": "Referral care, per cent", "Overall": "Whole cohort, per cent",
+    "GeneralPop": "General insured population, per cent"})
+tbl(t1, unit="person", basis="weighted", prec=1,
+    note="Columns are weighted shares within each population. Denominators: primary care 6.5 million projected, referral care 3.4 million, whole cohort 38.8 million, general insured population 254 million.", name="tbl_table1", title='Table T.1: The cohort against the general insured population · Unit: person')
+```
+
+```{python}
+#| label: t-table1n
+# Table T.2: The cohort against the general insured population. Reads outputs/eng_table1_n.csv; the table is also written to outputs/tables/.
+t1n = D("eng_table1_n").rename(columns={"kolom": "Column", "wt": "Projected people", "raw": "Sample records"})
+tbl(t1n, unit="person", basis="both", prec=0,
+    note="The denominator behind each column of the table above.", name="tbl_table1n", title='Table T.2: The cohort against the general insured population · Unit: person')
+```
+
+## T.2 Representation against the insured population
+
+The representation index divides each group's share of the served cohort by its share of the membership, so a value above one means the group appears in musculoskeletal care more often than its size alone would produce. The pattern is coherent with the disease, with one exception that is not. Age 40 to 59 stands at 1.61 and women at 1.17, both of which follow from the epidemiology. Regionally subsidised members stand at 0.58, and that does not follow from the epidemiology of a disease group that is, if anything, more common among people doing manual work.
+
+```{python}
+#| label: t-repr
+# Table T.3: Representation against the insured population. Reads outputs/eng_repr_index.csv; the table is also written to outputs/tables/.
+rp = D("eng_repr_index").rename(columns={
+    "char": "Characteristic", "level": "Level", "Overall": "Served cohort, per cent",
+    "GeneralPop": "Insured population, per cent", "repr": "Representation index"})
+tbl(rp, unit="person", basis="weighted", prec=2,
+    note="Index above one means over-representation in musculoskeletal care relative to membership size.", name="tbl_repr", title='Table T.3: Representation against the insured population · Unit: person')
+```
+
+```{python}
+#| label: f-repr
+# Figure T.1: Representation against the insured population. Reads outputs/eng_repr_index.csv; draws the chart as inline SVG.
+rp2 = D("eng_repr_index").sort_values("repr")
+fig, ax = newfig(9, 5.4)
+y = np.arange(len(rp2))
+cols = [RED if v < 0.8 else (GREEN if v > 1.2 else GREY) for v in rp2["repr"]]
+ax.hlines(y, 1, rp2["repr"], color=LGREY, lw=1.2)
+ax.scatter(rp2["repr"], y, s=42, color=cols, zorder=3)
+ax.axvline(1, color="#334155", lw=1.2)
+ax.set_yticks(y); ax.set_yticklabels(rp2["level"], fontsize=8.5)
+ax.set_xlim(0, max(2.0, rp2["repr"].max() * 1.1))
+ax.set_xlabel("served share divided by membership share")
+ax.set_title("Regionally subsidised members appear in musculoskeletal care at 0.58 of their membership share")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure T.1: Representation against the insured population')
+```
+
+:::
+
+# Pillar A. Burden and demography {#burden}
+
+::: {.domain-box}
+A Pillar A · served prevalence · composition · age and sex · joint replacement and spinal surgery
+:::
+::: {.domain-sub}
+**Question:** how many people does JKN serve for musculoskeletal disease each year, who are they, and how much joint and spinal surgery is there?
+:::
+
+
+::: {.panel-tabset}
+## A.1 Served prevalence over ten years
+
+The number of people the insurance scheme saw for a musculoskeletal problem rose from 3.20 million in 2015 to 11.03 million in 2024, projected from 38,094 and 122,439 sample records respectively. Expressed against a fixed 2024 membership base that is a rise from 1,058 to 3,650 per 100,000, a factor of 3.45. Expressed against the membership base of the year in question it is a rise from 1,662 to 3,650 per 100,000, a factor of 2.20. The difference between those two readings is the growth of the scheme itself, and about a third of the apparent increase in musculoskeletal burden is the arrival of new members rather than more care for existing ones.
+
+Neither reading is the whole story, because the fixed base understates early years and the moving base rests on a projection whose total grows from 192 million in the 2015-2016 edition to 302 million in the 2024 edition. The report presents both, uses the moving base wherever a trend is described, and never asserts that the underlying prevalence of musculoskeletal disease changed. What changed is contact with the system.
+
+### A.1.1 Two denominators, one series
+
+```{python}
+#| label: t-prev
+# Table A.1: Two denominators, one series. Reads outputs/x_served_rate_year.csv; the table is also written to outputs/tables/.
+sry = D("x_served_rate_year")
+p1 = sry[["yr", "raw_pts", "wt_pts", "projected_members", "rate_fixed_frame", "rate_moving_frame"]].copy()
+p1.columns = ["Year", "Sample records", "Projected people served", "Projected members in the frame",
+              "Per 100,000, fixed 2024 base", "Per 100,000, base of the year"]
+tbl(p1, unit="person", basis="weighted", prec=0,
+    note="The frame base is the sum of participant weights in the sample edition covering that year.", name="tbl_prev", title='Table A.1: Two denominators, one series · Unit: person')
+```
+
+```{python}
+#| label: f-prev
+# Figure A.1: Two denominators, one series. Reads outputs/the objects above; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.4)
+ax.plot(sry["yr"], sry["rate_fixed_frame"], marker="o", lw=2.2, color=NAVY, label="fixed 2024 membership base")
+ax.plot(sry["yr"], sry["rate_moving_frame"], marker="s", lw=2.2, color=AMBER, label="membership base of the year")
+zero_base(ax, list(sry["rate_moving_frame"]) + list(sry["rate_fixed_frame"]))
+ax.set_xlabel("year"); ax.set_ylabel("people served per 100,000 members")
+thousands(ax); ax.legend()
+ax.set_title("A third of the apparent growth in served burden is growth of the scheme")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure A.1: Two denominators, one series')
+```
+
+### A.1.2 First contact each year
+
+Counting only people making their first recorded musculoskeletal contact removes the accumulation of prevalent patients and gives a cleaner read on the flow into care. First contacts run between 3.0 and 4.7 million a year with no trend after 2017, falling in 2020 and 2021 with the pandemic and recovering afterwards. The flow into care is therefore roughly stable while the stock of people in care grows, which is what one expects of a chronic disease group in a maturing insurance scheme.
+
+```{python}
+#| label: t-inc
+# Table A.2: First contact each year. Reads outputs/eng_incidence.csv; the table is also written to outputs/tables/.
+inc = D("eng_incidence").rename(columns={"yr": "Year", "wt_new": "Projected first contacts",
+                                         "raw_new": "Sample records"})
+tbl(inc, unit="person", basis="weighted", prec=0,
+    note="First recorded musculoskeletal contact in the ten-year window. 2015 is excluded because everybody in that year is by construction a first contact.", name="tbl_inc", title='Table A.2: First contact each year · Unit: person')
+```
+
+```{python}
+#| label: f-inc
+# Figure A.2: First contact each year. Reads outputs/eng_cohort_flow.csv, outputs/eng_incidence.csv; draws the chart as inline SVG.
+ic2 = D("eng_incidence")
+fig, ax = newfig(9, 4.2)
+ax.bar(ic2["yr"], ic2["wt_new"] / 1e6, color=BLUE, width=0.66)
+zero_base(ax, list(ic2["wt_new"] / 1e6))
+ax.set_xlabel("year"); ax.set_ylabel("million first contacts, projected")
+ax.set_title("The flow of new patients into care is flat once the pandemic dip is set aside")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure A.2: First contact each year')
+```
+
+### A.1.3 The stable cohort
+
+To remove accrual entirely, the engine also follows only members present in the file from the first year. That series peaks at 1.24 million in 2016, falls to 0.61 million in 2021 and returns to 1.18 million in 2024, so within a fixed group of people the served rate ends roughly where it began. Read beside the headline series, this is the clearest single statement in the pillar: the growth in musculoskeletal burden under JKN is composition and coverage, not a fixed population getting sicker.
+
+```{python}
+#| label: t-stable
+# Table A.3: The stable cohort. Reads outputs/eng_stable_prev.csv; the table is also written to outputs/tables/.
+st = D("eng_stable_prev").rename(columns={"yr": "Year", "raw_pts": "Sample records",
+                                          "wt_pts": "Projected people served"})
+tbl(st, unit="person", basis="weighted", prec=0,
+    note="Members present in the sample from the first year, followed forward.", name="tbl_stable", title='Table A.3: The stable cohort · Unit: person')
+```
+
+```{python}
+#| label: f-stable
+# Figure A.3: The stable cohort. Reads outputs/the objects above; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.2)
+ax.plot(st["Year"], st["Projected people served"] / 1e6, marker="o", lw=2.2, color=TEAL)
+zero_base(ax, list(st["Projected people served"] / 1e6))
+ax.set_xlabel("year"); ax.set_ylabel("million people")
+ax.set_title("Inside a fixed cohort the served count ends where it started")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure A.3: The stable cohort')
+```
+
+## A.2 What the burden is made of
+
+Soft-tissue and other musculoskeletal conditions in the M70 to M79 range account for 55.1 per cent of the served population, and back and spine disorders for 21.9 per cent. Inflammatory arthritis is 10.0 per cent, other osteoarthritis 6.3 per cent, gout 4.4 per cent, knee and hip osteoarthritis 2.0 per cent and osteoporosis 0.1 per cent. That last figure is the one to hold on to. Osteoporosis affects a large share of post-menopausal women in every population that has measured it, and the insurance record for a country of 280 million contains 786 sample patients, projecting to 50,715. The claims system is not measuring osteoporosis; it is measuring the small fraction of it that reaches a clinician who codes it.
+
+`{python} T["strata_spend"]`
+
+```{python}
+#| label: t-strata
+# Table A.4: What the burden is made of. Reads outputs/eng_strata_patient.csv; the table is also written to outputs/tables/.
+sx = strata.rename(columns={"grp": "Diagnostic group", "weighted": "Projected people",
+                            "raw": "Sample records", "pct_w": "Share, per cent"})
+tbl(sx, unit="person", basis="weighted", prec=1,
+    note="A patient is assigned to the group of the lowest-ranked musculoskeletal code they carry, so the groups are mutually exclusive.", name="tbl_strata", title='Table A.4: What the burden is made of · Unit: person')
+```
+
+```{python}
+#| label: f-strata
+# Figure A.4: What the burden is made of. Reads outputs/eng_strata_patient.csv; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.6)
+ss = strata.sort_values("pct_w")
+short = [g.split(" (")[0] for g in ss["grp"]]
+ax.barh(range(len(ss)), ss["pct_w"], color=NAVY, height=0.6)
+ax.set_yticks(range(len(ss))); ax.set_yticklabels(short, fontsize=9)
+ax.set_xlabel("per cent of the served population")
+ax.set_xlim(0, ss["pct_w"].max() * 1.15)
+for i, v in enumerate(ss["pct_w"]):
+    ax.text(v + 0.6, i, f"{v:.1f}", va="center", fontsize=9, color="#334155")
+ax.set_title("Soft tissue and back pain are four fifths of the served population")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure A.4: What the burden is made of')
+```
+
+### A.2.1 Composition over time
+
+```{python}
+#| label: t-grpyear
+# Table A.5: Composition over time. Reads outputs/eng_grp_year.csv; the table is also written to outputs/tables/.
+gy = D("eng_grp_year")
+gp = gy.pivot_table(index="yr", columns="grp", values="wt_pts", aggfunc="sum").fillna(0)
+gp = gp.div(gp.sum(axis=1), axis=0) * 100
+gp = gp.round(1).reset_index().rename(columns={"yr": "Year"})
+gp.columns = [c.split(" (")[0] if c != "Year" else c for c in gp.columns]
+tbl(gp, unit="person", basis="weighted", prec=1,
+    note="Share of the served population in each year, per cent, columns sum to 100.", name="tbl_grpyear", title='Table A.5: Composition over time · Unit: person')
+```
+
+```{python}
+#| label: f-grpyear
+# Figure A.5: Composition over time. Reads outputs/eng_grp_year.csv; draws the chart as inline SVG.
+gy2 = D("eng_grp_year")
+piv = gy2.pivot_table(index="yr", columns="grp", values="wt_pts", aggfunc="sum").fillna(0)
+piv = piv.div(piv.sum(axis=1), axis=0) * 100
+fig, ax = newfig(9, 4.6)
+bottom = np.zeros(len(piv))
+for i, c in enumerate(piv.columns):
+    ax.bar(piv.index, piv[c], bottom=bottom, color=SEQ[i % len(SEQ)], label=c.split(" (")[0], width=0.72)
+    bottom += piv[c].values
+ax.set_ylim(0, 100); ax.set_xlabel("year"); ax.set_ylabel("per cent of the served population")
+ax.legend(ncols=3, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, -0.5))
+ax.set_title("The diagnostic mix is stable across ten years")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure A.5: Composition over time')
+```
+
+## A.3 Age and sex
+
+Women are 57.0 per cent of the served population against 48.8 per cent of the membership, and the excess is concentrated in the middle of life. Below 15 the served population is 56.9 per cent male; from 15 to 24 it is already 55.9 per cent female; and the female share peaks in the 45 to 54 band. The pattern is consistent with the epidemiology of inflammatory and degenerative joint disease, and it is also consistent with women making more contact with primary care in general, which the claims record cannot separate.
+
+### A.3.1 The age and sex structure of served patients
+
+```{python}
+#| label: t-agesex
+# Table A.6: The age and sex structure of served patients. Reads outputs/x_age_sex.csv, outputs/x_specification_band.csv; the table is also written to outputs/tables/.
+asx = D("x_age_sex").rename(columns={"age_band": "Age band", "sex_lab": "Sex",
+                                     "wt_pts": "Projected people", "pct_within_band": "Share of the band, per cent",
+                                     "pct_all": "Share of all served, per cent"})
+asx["Sex"] = asx["Sex"].map({"Laki-laki": "Male", "Perempuan": "Female"})
+tbl(asx, unit="person", basis="weighted", prec=2, name="tbl_agesex", title='Table A.6: The age and sex structure of served patients · Unit: person')
+```
+
+```{python}
+#| label: f-pyramid
+# Figure A.6: The age and sex structure of served patients. Reads outputs/x_age_sex.csv; draws the chart as inline SVG.
+a3 = D("x_age_sex")
+bands = list(dict.fromkeys(a3["age_band"]))
+m = [a3[(a3.age_band == b) & (a3.sex_lab == "Laki-laki")]["wt_pts"].sum() / 1e6 for b in bands]
+f = [a3[(a3.age_band == b) & (a3.sex_lab == "Perempuan")]["wt_pts"].sum() / 1e6 for b in bands]
+fig, ax = newfig(9, 4.8)
+y = np.arange(len(bands))
+ax.barh(y, [-v for v in m], color=BLUE, height=0.7, label="male")
+ax.barh(y, f, color=AMBER, height=0.7, label="female")
+ax.set_yticks(y); ax.set_yticklabels(bands)
+lim = max(max(m), max(f)) * 1.15
+ax.set_xlim(-lim, lim)
+ax.xaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{abs(v):,.1f}"))
+ax.set_xlabel("million people served"); ax.legend(loc="lower right")
+ax.axvline(0, color="#334155", lw=1)
+ax.set_title("The female excess opens at 15 to 24 and widens through middle age")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure A.6: The age and sex structure of served patients')
+```
+
+### A.3.2 The female to male ratio by age
+
+```{python}
+#| label: t-fmratio
+# Table A.7: The female to male ratio by age. Reads outputs/x_age_sex_ratio.csv, outputs/x_specification_band.csv; the table is also written to outputs/tables/.
+fm = D("x_age_sex_ratio").rename(columns={"age_band": "Age band", "Laki-laki": "Male, projected",
+                                          "Perempuan": "Female, projected", "fm_ratio": "Female to male ratio"})
+tbl(fm, unit="person", basis="weighted", prec=2,
+    note="A ratio above one means more women than men are served in that band.", name="tbl_fmratio", title='Table A.7: The female to male ratio by age · Unit: person')
+```
+
+### A.3.3 The served rate turns down after 60
+
+Against the general insured population the served rate is 2,888 per 100,000 below age 18, 9,750 from 18 to 39, 19,623 from 40 to 59 and 15,635 at 60 and over. A served rate that falls in the oldest band, in a disease group whose prevalence rises with age throughout life, is a finding about the system rather than about the patients. The most likely mechanisms are that older members make fewer independent contacts, that mobility itself becomes the barrier to attending a clinic for a mobility problem, and that care for older people is coded to the comorbidity being treated rather than to the joint. The claims record cannot distinguish between them, and this report does not attempt to.
+
+```{python}
+#| label: t-agerate
+# Table A.8: The served rate turns down after 60. Reads outputs/x_served_rate_by_age.csv, outputs/x_specification_band.csv; the table is also written to outputs/tables/.
+ar = D("x_served_rate_by_age").rename(columns={"band4": "Age band", "msk_wt": "Projected people served",
+                                               "gp_wt": "Projected members in the band",
+                                               "rate_per100k": "Served per 100,000"})
+ar = ar.sort_values("Served per 100,000", ascending=False)
+tbl(ar, unit="person", basis="weighted", prec=0,
+    note="Denominator is the general insured population of the sample, distributed across bands by its own weighted age structure.", name="tbl_agerate", title='Table A.8: The served rate turns down after 60 · Unit: person')
+```
+
+```{python}
+#| label: f-agerate
+# Figure A.7: The served rate turns down after 60. Reads outputs/x_served_rate_by_age.csv, outputs/x_specification_band.csv; draws the chart as inline SVG.
+a4 = D("x_served_rate_by_age")
+order = ["<18", "18-39", "40-59", ">=60"]
+a4 = a4.set_index("band4").loc[order].reset_index()
+fig, ax = newfig(9, 4.2)
+ax.bar(a4["band4"], a4["rate_per100k"], color=[LGREY, BLUE, NAVY, AMBER], width=0.6)
+zero_base(ax, list(a4["rate_per100k"])); thousands(ax)
+ax.set_xlabel("age band"); ax.set_ylabel("people served per 100,000 members")
+for i, v in enumerate(a4["rate_per100k"]):
+    ax.text(i, v * 1.02, f"{v:,.0f}", ha="center", fontsize=9.5, color="#334155")
+ax.set_title("The served rate falls after 60 in a disease group whose prevalence does not")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure A.7: The served rate turns down after 60')
+```
+
+### A.3.4 Care intensity across the life course
+
+```{python}
+#| label: t-ageprofile
+# Table A.9: Care intensity across the life course. Reads outputs/x_age_profile.csv, outputs/x_specification_band.csv; the table is also written to outputs/tables/.
+ap = D("x_age_profile").rename(columns={"age_band": "Age band", "wt_pts": "Projected people",
+                                        "pct_inp": "Admitted, per cent", "pct_arth": "Joint replacement, per cent",
+                                        "cost_per_pt_juta": "Spending per patient, million rupiah"})
+tbl(ap, unit="person", basis="weighted", prec=3,
+    note="Ten-year totals within each band, not annual figures.", name="tbl_ageprofile", title='Table A.9: Care intensity across the life course · Unit: person')
+```
+
+```{python}
+#| label: f-ageprofile
+# Figure A.8: Care intensity across the life course. Reads outputs/x_age_profile.csv, outputs/x_specification_band.csv; draws the chart as inline SVG.
+ag = D("x_age_profile")
+fig, ax = newfig(9, 4.4)
+ax.bar(ag["age_band"], ag["pct_inp"], color=NAVY, width=0.6, label="admitted, per cent")
+zero_base(ax, list(ag["pct_inp"]))
+ax.set_xlabel("age band"); ax.set_ylabel("per cent of served patients admitted")
+ax2 = ax.twinx()
+ax2.plot(ag["age_band"], ag["cost_per_pt_juta"], marker="o", lw=2.2, color=AMBER, label="spending per patient")
+ax2.set_ylim(0, ag["cost_per_pt_juta"].max() * 1.15)
+ax2.set_ylabel("million rupiah per patient"); ax2.grid(False)
+ax2.spines["right"].set_visible(True)   # black axis line for the second scale
+ax.set_title(T["age_title"])
+h1, l1 = ax.get_legend_handles_labels(); h2, l2 = ax2.get_legend_handles_labels()
+ax.legend(h1 + h2, l1 + l2, loc="upper left")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure A.8: Care intensity across the life course')
+```
+
+## A.4 Joint replacement and spinal surgery
+
+Joint replacement and spinal surgery are the definitive procedures of this disease group and both are identified through the descriptive text of the case-mix group, so both series begin in 2017. Joint replacement episodes in the sample rise from 36 in 2017 to 143 in 2024, projecting to 4,940 and 12,577. Spinal surgery rises from 53 to 147 episodes, projecting to 4,514 and 10,173. Both dipped in 2020 and both have grown steeply since 2022.
+
+These are very small numbers, and the report says so rather than dressing them up. A national projection of 12,577 joint replacements in 2024 rests on 143 sample episodes; the sampling error on a count that small is wide, and any province-level statement about joint replacement in a single year is not supportable. The ten-year pooled figures are used wherever a subgroup comparison is made, for that reason.
+
+```{python}
+#| label: t-surgvol
+# Table A.10: Joint replacement and spinal surgery. Reads outputs/eng_arth_vol_year.csv, outputs/eng_spine_vol_year.csv; the table is also written to outputs/tables/.
+av = D("eng_arth_vol_year").rename(columns={"yr": "Year", "raw_episodes": "Joint replacement episodes, sample",
+                                            "wt_episodes": "Joint replacement, projected", "raw_pts": "Patients, sample"})
+sv = D("eng_spine_vol_year").rename(columns={"yr": "Year", "raw_episodes": "Spinal surgery episodes, sample",
+                                             "wt_episodes": "Spinal surgery, projected", "raw_pts": "Spine patients, sample"})
+tbl(av.merge(sv, on="Year"), unit="surgical episode", basis="both", prec=0,
+    note="An episode is one distinct surgery date for one patient. The series begins in 2017 because the case-mix group is numeric before 2017.", name="tbl_surgvol", title='Table A.10: Joint replacement and spinal surgery · Unit: surgical episode')
+```
+
+```{python}
+#| label: f-surgvol
+# Figure A.9: Joint replacement and spinal surgery. Reads outputs/the objects above; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.4)
+ax.plot(av["Year"], av["Joint replacement, projected"] / 1e3, marker="o", lw=2.2, color=NAVY, label="joint replacement")
+ax.plot(sv["Year"], sv["Spinal surgery, projected"] / 1e3, marker="s", lw=2.2, color=TEAL, label="spinal surgery")
+zero_base(ax, list(av["Joint replacement, projected"] / 1e3) + list(sv["Spinal surgery, projected"] / 1e3))
+ax.set_xlabel("year"); ax.set_ylabel("thousand episodes, projected"); ax.legend()
+ax.set_title("Both definitive procedures dipped in 2020 and have grown steeply since 2022")
+show(fig)
+fig_caption(unit="surgical episode", basis="weighted", note="Companion values in the table above.", title='Figure A.9: Joint replacement and spinal surgery')
+```
+
+### A.4.1 Which joint
+
+Among the 487 sample patients with a joint replacement, 72.7 per cent carry a knee osteoarthritis code, 4.9 per cent a hip code and 12.1 per cent both. In 10.3 per cent no knee or hip osteoarthritis code appears anywhere in their record, which is the measurement limit of identifying the site of an operation from a diagnosis rather than from the procedure itself. The knee predominance is consistent with the international pattern for a population with this age structure.
+
+```{python}
+#| label: t-site
+# Table A.11: Which joint. Reads outputs/eng_arth_site.csv; the table is also written to outputs/tables/.
+site = D("eng_arth_site").rename(columns={"site": "Joint site proxy", "n_pts": "Patients, sample",
+                                          "pct": "Share, per cent"})
+site["Joint site proxy"] = site["Joint site proxy"].replace({
+    "Lutut (M17)": "Knee, M17", "Panggul (M16)": "Hip, M16",
+    "Lutut & panggul (M16+M17)": "Knee and hip, M16 and M17",
+    "OA tak terkode (M16/M17 tidak ada)": "No knee or hip code in the record"})
+tbl(site, unit="person", basis="sample", prec=1,
+    note="Site is inferred from the osteoarthritis diagnosis carried by the patient, not from a procedure code.", name="tbl_site", title='Table A.11: Which joint · Unit: person')
+```
+
+### A.4.2 From diagnosis to operation
+
+Of 14,533 sample patients carrying a knee or hip osteoarthritis diagnosis, 390 went on to a joint replacement, which is 2.68 per cent over ten years. The median interval between the first recorded diagnosis and the operation is 55 days. Those two numbers describe very different things and should not be read together as a waiting time. The 55 days applies only to the small minority who were operated, and a short interval among the operated is compatible with a very long or infinite wait for everybody else. The 2.68 per cent is the number that carries the policy content.
+
+```{python}
+#| label: t-dxarth
+# Table A.12: From diagnosis to operation. Reads outputs/eng_dx_to_arth.csv; the table is also written to outputs/tables/.
+da = D("eng_dx_to_arth").rename(columns={"n_oa": "Patients with knee or hip osteoarthritis",
+                                         "n_operated": "Of whom operated",
+                                         "pct_operated": "Operated, per cent",
+                                         "median_days_dx_to_surg": "Median days from diagnosis to operation"})
+tbl(da, unit="person", basis="sample", prec=2,
+    note="Ten-year window. The median interval is computed among the operated only.", name="tbl_dxarth", title='Table A.12: From diagnosis to operation · Unit: person')
+```
+
+### A.4.3 Day case and length of stay
+
+Not one joint replacement in the ten-year sample is recorded as a day case. Inpatient joint replacements have a mean stay of 5.6 days, a median of 5 and a ninetieth percentile of 8. Day-case arthroplasty is established practice in several high-income systems, and its complete absence here is either a true description of Indonesian practice or an artefact of how the service-level field is completed for surgical admissions. The report flags it as unresolved rather than reporting a zero as a finding.
+
+```{python}
+#| label: t-daycase
+# Table A.13: Day case and length of stay. Reads outputs/eng_daycase_year.csv; the table is also written to outputs/tables/.
+dc = D("eng_daycase_year").rename(columns={"yr": "Year", "raw_daycase": "Day-case surgical claims",
+                                           "raw_inpat": "Inpatient surgical claims",
+                                           "raw_surg_claims": "All surgical claims",
+                                           "pct_daycase": "Day case, per cent"})
+tbl(dc, unit="surgical claim", basis="sample", prec=1,
+    note="Zero day cases in every year. Read the accompanying text before using this table.", name="tbl_daycase", title='Table A.13: Day case and length of stay · Unit: surgical claim')
+```
+
+```{python}
+#| label: t-arthlos
+# Table A.14: Day case and length of stay. Reads outputs/eng_arth_los.csv; the table is also written to outputs/tables/.
+al = D("eng_arth_los").rename(columns={"n_inp": "Inpatient episodes", "mean_los": "Mean stay, days",
+                                       "median_los": "Median stay, days", "p90_los": "Ninetieth percentile, days"})
+tbl(al, unit="surgical episode", basis="sample", prec=1, name="tbl_arthlos", title='Table A.14: Day case and length of stay · Unit: surgical episode')
+```
+
+:::
+
+# Pillar B. Primary care {#primary-care}
+
+::: {.domain-box}
+B Pillar B · level of care · what primary care sees · contacts per patient
+:::
+::: {.domain-sub}
+**Question:** where does musculoskeletal care happen, and what does primary care see?
+:::
+
+
+::: {.panel-tabset}
+## B.1 Where musculoskeletal care happens
+
+Three quarters of the served population, 74.4 per cent, is seen in primary care and never at referral level. A further 16.8 per cent is seen at both levels and 8.9 per cent appears only at referral level. In projected terms 28.9 million people are managed entirely in primary care against 6.5 million who reach a hospital or specialist clinic. Any statement about musculoskeletal care in Indonesia derived only from hospital claims is therefore a statement about a quarter of the patients, and about the quarter selected for being more severe, more mobile or better connected.
+
+```{python}
+#| label: t-carelevel
+# Table B.1: Where musculoskeletal care happens. Reads outputs/eng_coverage.csv; the table is also written to outputs/tables/.
+cv = D("eng_coverage").rename(columns={"grpc": "Care level reached", "wt": "Projected people",
+                                       "raw": "Sample records", "pct": "Share, per cent"})
+cv["Care level reached"] = cv["Care level reached"].replace({
+    "FKTP saja": "Primary care only", "FKTP + FKRTL": "Both primary and referral care",
+    "FKRTL saja": "Referral care only"})
+tbl(cv, unit="person", basis="weighted", prec=1, name="tbl_carelevel", title='Table B.1: Where musculoskeletal care happens · Unit: person')
+```
+
+```{python}
+#| label: f-carelevel
+# Figure B.1: Where musculoskeletal care happens. Reads outputs/eng_coverage.csv; draws the chart as inline SVG.
+cv2 = D("eng_coverage")
+fig, ax = newfig(9, 3.4)
+labs = ["Primary care only", "Both\nlevels", "Referral\ncare only"]
+vals = list(cv2["pct"])
+left = 0
+for lab, v, c in zip(labs, vals, [TEAL, NAVY, AMBER]):
+    ax.barh([0], [v], left=left, color=c, height=0.5)
+    ax.text(left + v / 2, 0, f"{lab}\n{v:.1f}%", ha="center", va="center", color="white", fontsize=8.5, weight="bold")
+    left += v
+ax.set_xlim(0, 100); ax.set_yticks([]); ax.set_xlabel("per cent of the served population"); ax.grid(False)
+ax.set_title("Three quarters of musculoskeletal patients never reach the hospital system")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure B.1: Where musculoskeletal care happens')
+```
+
+### B.1.1 The care pathway by diagnostic group
+
+```{python}
+#| label: t-pathgrp
+# Table B.2: The care pathway by diagnostic group. Reads outputs/x_care_path_by_subgroup.csv; the table is also written to outputs/tables/.
+cpg = D("x_care_path_by_subgroup")
+cpg["care_path"] = cpg["care_path"].replace({
+    "Rawat MSK non-bedah": "Non-surgical musculoskeletal care",
+    "Fisioterapi (konservatif)": "Physiotherapy, conservative",
+    "Artroplasti (penggantian sendi)": "Joint replacement",
+    "Bedah tulang belakang": "Spinal surgery",
+    "Artroplasti + bedah tulang belakang": "Both operations"})
+piv = cpg.pivot_table(index="grp", columns="care_path", values="pct", aggfunc="sum").fillna(0).reset_index()
+piv["grp"] = [g.split(" (")[0] for g in piv["grp"]]
+piv = piv.rename(columns={"grp": "Diagnostic group"})
+tbl(piv, unit="person", basis="weighted", prec=2,
+    note="Rows sum to 100 per cent. A patient is assigned the most definitive pathway reached.", name="tbl_pathgrp", title='Table B.2: The care pathway by diagnostic group · Unit: person')
+```
+
+### B.1.2 The whole cohort by pathway
+
+```{python}
+#| label: t-path
+# Table B.3: The whole cohort by pathway. Reads outputs/x_care_path.csv; the table is also written to outputs/tables/.
+cp = D("x_care_path").rename(columns={"care_path": "Pathway", "wt_pts": "Projected people",
+                                      "pct": "Share, per cent", "raw": "Sample records"})
+cp["Pathway"] = cp["Pathway"].replace({
+    "Rawat MSK non-bedah": "Non-surgical musculoskeletal care",
+    "Fisioterapi (konservatif)": "Physiotherapy, conservative",
+    "Artroplasti (penggantian sendi)": "Joint replacement",
+    "Bedah tulang belakang": "Spinal surgery",
+    "Artroplasti + bedah tulang belakang": "Both operations"})
+tbl(cp.sort_values("Projected people", ascending=False), unit="person", basis="weighted", prec=2, name="tbl_path", title='Table B.3: The whole cohort by pathway · Unit: person')
+```
+
+## B.2 What primary care sees
+
+The diagnostic mix at primary care is not the same as the mix at referral level. Soft-tissue and other musculoskeletal conditions are 750,818 primary-care records, back and spine 188,802, inflammatory arthritis 127,394, other osteoarthritis 86,943, gout 71,574, knee and hip osteoarthritis 19,695 and osteoporosis 2,803. Inflammatory arthritis is the group whose primary-care share most exceeds its referral share, which is the opposite of what a referral system designed around specialist rheumatology would produce.
+
+```{python}
+#| label: t-fktpdx
+# Table B.4: What primary care sees. Reads outputs/eng_fktp_dx.csv; the table is also written to outputs/tables/.
+fd = D("eng_fktp_dx").rename(columns={"grp": "Diagnostic group", "raw": "Sample records",
+                                      "wt": "Projected contacts"})
+fd["Diagnostic group"] = [g.split(" (")[0] for g in fd["Diagnostic group"]]
+fd["Share, per cent"] = (100 * fd["Projected contacts"] / fd["Projected contacts"].sum()).round(1)
+tbl(fd[["Diagnostic group", "Sample records", "Projected contacts", "Share, per cent"]],
+    unit="primary-care contact", basis="weighted", prec=1, name="tbl_fktpdx", title='Table B.4: What primary care sees · Unit: primary-care contact')
+```
+
+```{python}
+#| label: f-fktpdx
+# Figure B.2: What primary care sees. Reads outputs/eng_fktp_dx.csv; draws the chart as inline SVG.
+fx = D("eng_fktp_dx").copy()
+fx["share"] = 100 * fx["wt"] / fx["wt"].sum()
+fx = fx.sort_values("share")
+fig, ax = newfig(9, 4.4)
+ax.barh(range(len(fx)), fx["share"], color=TEAL, height=0.6)
+ax.set_yticks(range(len(fx))); ax.set_yticklabels([g.split(" (")[0] for g in fx["grp"]], fontsize=9)
+ax.set_xlabel("per cent of projected primary-care musculoskeletal contacts")
+ax.set_xlim(0, fx["share"].max() * 1.15)
+for i, v in enumerate(fx["share"]):
+    ax.text(v + 0.7, i, f"{v:.1f}", va="center", fontsize=9, color="#334155")
+ax.set_title("Primary care sees a different mix from the hospital system")
+show(fig)
+fig_caption(unit="primary-care contact", basis="weighted", note="Companion values in the table above.", title='Figure B.2: What primary care sees')
+```
+
+```{python}
+#| label: t-fktpyear
+# Table B.5: What primary care sees. Reads outputs/eng_fktp_year.csv; the table is also written to outputs/tables/.
+fy = D("eng_fktp_year").rename(columns={"yr": "Year", "raw": "Sample records", "wt": "Projected contacts"})
+tbl(fy, unit="primary-care contact", basis="weighted", prec=0,
+    note="Musculoskeletal contacts in the capitated primary-care record.", name="tbl_fktpyear", title='Table B.5: What primary care sees · Unit: primary-care contact')
+```
+
+```{python}
+#| label: f-fktpyear
+# Figure B.3: What primary care sees. Reads outputs/the objects above; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.2)
+ax.bar(fy["Year"], fy["Projected contacts"] / 1e6, color=TEAL, width=0.68)
+zero_base(ax, list(fy["Projected contacts"] / 1e6))
+ax.set_xlabel("year"); ax.set_ylabel("million contacts, projected")
+ax.set_title("Primary-care musculoskeletal contacts nearly quadrupled between 2015 and 2024")
+show(fig)
+fig_caption(unit="primary-care contact", basis="weighted", note="Companion values in the table above.", title='Figure B.3: What primary care sees')
+```
+
+## B.3 How much care each patient receives
+
+Nearly half the served population, 45.8 per cent, makes a single musculoskeletal contact in ten years and never returns. A further 17.3 per cent makes two. Only 10.5 per cent makes ten or more. The distribution is extremely skewed, and it is skewed differently by diagnosis: knee and hip osteoarthritis patients average 12.9 contacts and back pain patients 12.5, while the soft-tissue group averages 2.4. That difference is the clinical reality of the disease group showing through the claims record, and it is also the reason a per-patient cost figure without a diagnostic split is close to meaningless.
+
+```{python}
+#| label: t-visits
+# Table B.6: How much care each patient receives. Reads outputs/x_visits_per_patient.csv; the table is also written to outputs/tables/.
+vp = D("x_visits_per_patient").rename(columns={"vb": "Contacts in ten years", "wt_pts": "Projected people",
+                                               "pct": "Share, per cent"})
+tbl(vp, unit="person", basis="weighted", prec=1, name="tbl_visits", title='Table B.6: How much care each patient receives · Unit: person')
+```
+
+```{python}
+#| label: f-visits
+# Figure B.4: How much care each patient receives. Reads outputs/x_visits_per_patient.csv; draws the chart as inline SVG.
+vp2 = D("x_visits_per_patient")
+fig, ax = newfig(9, 4.0)
+ax.bar(vp2["vb"], vp2["pct"], color=NAVY, width=0.64)
+zero_base(ax, list(vp2["pct"]))
+ax.set_xlabel("musculoskeletal contacts in ten years"); ax.set_ylabel("per cent of served population")
+for i, v in enumerate(vp2["pct"]):
+    ax.text(i, v + 0.8, f"{v:.1f}", ha="center", fontsize=9.5, color="#334155")
+ax.set_title("Nearly half of all patients are seen once and never return")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure B.4: How much care each patient receives')
+```
+
+```{python}
+#| label: t-visitsgrp
+# Table B.7: How much care each patient receives. Reads outputs/x_visits_by_subgroup.csv; the table is also written to outputs/tables/.
+vg = D("x_visits_by_subgroup").rename(columns={"grp": "Diagnostic group", "n_pts": "Sample records",
+                                               "mean_visits": "Mean contacts", "median_visits": "Median contacts",
+                                               "p90_visits": "Ninetieth percentile"})
+vg["Diagnostic group"] = [g.split(" (")[0] for g in vg["Diagnostic group"]]
+tbl(vg.sort_values("Mean contacts", ascending=False), unit="person", basis="both", prec=2,
+    note="Mean is weighted, median and percentile are on sample records.", name="tbl_visitsgrp", title='Table B.7: How much care each patient receives · Unit: person')
+```
+
+:::
+
+# Pillar C. Referral care {#referral-care}
+
+::: {.domain-box}
+C Pillar C · outpatient and inpatient · length of stay · ownership
+:::
+::: {.domain-sub}
+**Question:** how much care reaches hospitals, for how long, and who provides it?
+:::
+
+
+::: {.panel-tabset}
+## C.1 Outpatient and inpatient
+
+Musculoskeletal referral care is overwhelmingly ambulatory. Of 1,146,792 musculoskeletal referral claims, 1,118,124 are outpatient and 28,668 inpatient, so admissions are 2.5 per cent of referral activity. In projected terms that is 95.0 million outpatient contacts against 2.3 million admissions over ten years. The ratio matters for how the disease group should be resourced: the binding constraint on musculoskeletal care is clinic capacity and the throughput of imaging and physiotherapy, not beds.
+
+```{python}
+#| label: t-setting
+# Table C.1: Outpatient and inpatient. Reads outputs/eng_setting_split.csv; the table is also written to outputs/tables/.
+ss = D("eng_setting_split").rename(columns={"setting": "Setting", "raw": "Claims, sample",
+                                            "wt": "Claims, projected"})
+ss["Setting"] = ss["Setting"].replace({"Rawat Jalan (RJTL)": "Outpatient referral care",
+                                       "Rawat Inap (RITL)": "Inpatient referral care"})
+ss["Share of claims, per cent"] = (100 * ss["Claims, sample"] / ss["Claims, sample"].sum()).round(2)
+tbl(ss, unit="claim", basis="both", prec=2, name="tbl_setting", title='Table C.1: Outpatient and inpatient · Unit: claim')
+```
+
+```{python}
+#| label: t-util
+# Table C.2: Outpatient and inpatient. Reads outputs/eng_util_year.csv; the table is also written to outputs/tables/.
+uy = D("eng_util_year")
+piv = uy.pivot_table(index="yr", columns="level", values="wt_visits", aggfunc="sum").fillna(0)
+piv.columns = [c.replace("FKRTL Rawat Inap", "Referral inpatient").replace("FKRTL Rawat Jalan", "Referral outpatient").replace("FKTP (Primer)", "Primary care") for c in piv.columns]
+piv = piv.round(0).reset_index().rename(columns={"yr": "Year"})
+tbl(piv, unit="contact", basis="weighted", prec=0,
+    note="Projected musculoskeletal contacts by level of care and year.", name="tbl_util", title='Table C.2: Outpatient and inpatient · Unit: contact')
+```
+
+```{python}
+#| label: f-util
+# Figure C.1: Outpatient and inpatient. Reads outputs/eng_util_year.csv; draws the chart as inline SVG.
+uy2 = D("eng_util_year")
+p2 = uy2.pivot_table(index="yr", columns="level", values="wt_visits", aggfunc="sum").fillna(0)
+fig, ax = newfig(9, 4.4)
+cols = {"FKTP (Primer)": (TEAL, "primary care"), "FKRTL Rawat Jalan": (NAVY, "referral outpatient"),
+        "FKRTL Rawat Inap": (AMBER, "referral inpatient")}
+for c, (col, lab) in cols.items():
+    if c in p2.columns:
+        ax.plot(p2.index, p2[c] / 1e6, marker="o", lw=2.2, color=col, label=lab)
+zero_base(ax, [v / 1e6 for c in p2.columns for v in p2[c]])
+ax.set_xlabel("year"); ax.set_ylabel("million contacts, projected"); ax.legend()
+ax.set_title("Referral outpatient care grew fastest, admissions barely moved")
+show(fig)
+fig_caption(unit="contact", basis="weighted", note="Companion values in the table above.", title='Figure C.1: Outpatient and inpatient')
+```
+
+## C.2 Length of stay
+
+Mean length of stay for a musculoskeletal admission is between 2.9 and 4.0 days across the diagnostic groups, with a median of 3 in every group, so the disease group does not differentiate itself on stay. Hospital class does. Mean stay is 3.2 days in class D hospitals, 3.6 in class C, 4.5 in class B and 7.5 in class A, and 11.7 days in specialist hospitals. That gradient runs with the complexity of the case a class A hospital receives rather than with inefficiency, but it also means that the choice of where a patient is admitted has more effect on the length of their stay than what they were admitted for.
+
+```{python}
+#| label: t-losgrp
+# Table C.3: Length of stay. Reads outputs/eng_los.csv; the table is also written to outputs/tables/.
+lg = D("eng_los").copy()
+lg["Diagnostic group"] = np.where(lg["grank"] == 9, "Unclassified, no musculoskeletal rank assigned",
+                                  [g.split(" (")[0] for g in lg["grp"]])
+lg = lg[["Diagnostic group", "n_inp", "mean_los", "median_los", "q1", "q3"]]
+lg.columns = ["Diagnostic group", "Admissions, sample", "Mean stay, days", "Median stay, days",
+              "First quartile", "Third quartile"]
+tbl(lg, unit="admission", basis="sample", prec=1,
+    note="Rank 9 is the fallback category for a claim carrying no ranked musculoskeletal code, and is labelled here as unclassified rather than merged into a substantive group.", name="tbl_losgrp", title='Table C.3: Length of stay · Unit: admission')
+```
+
+```{python}
+#| label: t-losclass
+# Table C.4: Length of stay. Reads outputs/eng_los_class.csv; the table is also written to outputs/tables/.
+lc = D("eng_los_class").rename(columns={"kelas_rs": "Hospital class", "n_inp": "Admissions, sample",
+                                        "mean_los": "Mean stay, days", "median_los": "Median stay, days"})
+lc["Hospital class"] = lc["Hospital class"].replace({
+    "RS Kelas A": "Class A", "RS Kelas B": "Class B", "RS Kelas C": "Class C",
+    "RS Kelas D": "Class D", "RS Khusus/Lain": "Specialist or other"})
+tbl(lc, unit="admission", basis="sample", prec=1, name="tbl_losclass", title='Table C.4: Length of stay · Unit: admission')
+```
+
+```{python}
+#| label: f-losclass
+# Figure C.2: Length of stay. Reads outputs/eng_los_class.csv; draws the chart as inline SVG.
+lc2 = D("eng_los_class")
+lab = ["Class D", "Class C", "Class B", "Class A", "Specialist or other"]
+order = ["RS Kelas D", "RS Kelas C", "RS Kelas B", "RS Kelas A", "RS Khusus/Lain"]
+lc2 = lc2.set_index("kelas_rs").loc[order].reset_index()
+fig, ax = newfig(9, 4.2)
+ax.bar(lab, lc2["mean_los"], color=[LGREY, BLUE, NAVY, AMBER, RED], width=0.62)
+zero_base(ax, list(lc2["mean_los"]))
+ax.set_xlabel("hospital class"); ax.set_ylabel("mean length of stay, days")
+for i, v in enumerate(lc2["mean_los"]):
+    ax.text(i, v + 0.2, f"{v:.1f}", ha="center", fontsize=9.5, color="#334155")
+ax.set_title("Where a patient is admitted changes the stay more than why")
+show(fig)
+fig_caption(unit="admission", basis="sample", note="Companion values in the table above.", title='Figure C.2: Length of stay')
+```
+
+## C.3 Who provides the care
+
+Private facilities carry 682,978 musculoskeletal referral claims against 463,767 in public ones, so the private sector delivers 59.5 per cent of referral-level musculoskeletal activity in this sample. That is a higher private share than the sample's overall referral activity, where the published distribution puts private ownership at 54.0 per cent of all visits. Musculoskeletal care is therefore slightly more privately delivered than referral care in general, which is worth carrying into the equity pillar, because private delivery under a single tariff is not neutral with respect to who gets seen.
+
+```{python}
+#| label: t-ownership
+# Table C.5: Who provides the care. Reads outputs/eng_ownership.csv; the table is also written to outputs/tables/.
+ow = D("eng_ownership").rename(columns={"owner": "Ownership", "raw": "Claims, sample", "wt": "Claims, projected"})
+ow["Ownership"] = ow["Ownership"].replace({"Swasta": "Private", "Publik": "Public", "Lainnya": "Other"})
+ow["Share, per cent"] = (100 * ow["Claims, sample"] / ow["Claims, sample"].sum()).round(2)
+tbl(ow, unit="claim", basis="both", prec=2, name="tbl_ownership", title='Table C.5: Who provides the care · Unit: claim')
+```
+
+:::
+
+# Pillar D. Referral and connectivity {#connectivity}
+
+::: {.domain-box}
+D Pillar D · the primary-care gate · who refers · distance and emergency door · registration
+:::
+::: {.domain-sub}
+**Question:** how do patients reach the hospital, and from whom?
+:::
+
+
+::: {.panel-tabset}
+## D.1 The primary-care gate
+
+The share of musculoskeletal referral claims carrying a link to a preceding primary-care visit is zero in 2015 and 2016, 0.7 per cent in 2017, 39.9 per cent in 2018 and then settles between 68.0 and 76.3 per cent from 2019 onward. That shape is not a change in referral behaviour. It is the field that carries the link becoming populated, and a reader who took the series at face value would conclude that Indonesia introduced gatekeeping in 2018, which it did not. The usable statement is the one from 2019 onward: about seven musculoskeletal referral claims in ten are linked to a primary-care visit, and three in ten are not.
+
+```{python}
+#| label: t-refrate
+# Table D.1: The primary-care gate. Reads outputs/eng_referral_rate_year.csv; the table is also written to outputs/tables/.
+rr = D("eng_referral_rate_year").rename(columns={"yr": "Year", "pct_via_fktp": "Linked to a primary-care visit, per cent"})
+tbl(rr, unit="referral claim", basis="sample", prec=1,
+    note="The first three years reflect the link field being unpopulated, not the absence of referral.", name="tbl_refrate", title='Table D.1: The primary-care gate · Unit: referral claim')
+```
+
+```{python}
+#| label: f-refrate
+# Figure D.1: The primary-care gate. Reads outputs/eng_referral_rate_year.csv; draws the chart as inline SVG.
+rr2 = D("eng_referral_rate_year")
+fig, ax = newfig(9, 4.2)
+cols = [LGREY if y <= 2017 else NAVY for y in rr2["yr"]]
+ax.bar(rr2["yr"], rr2["pct_via_fktp"], color=cols, width=0.68)
+ax.set_ylim(0, 100); ax.set_xlabel("year"); ax.set_ylabel("per cent of referral claims linked")
+ax.set_title("The rise to 2019 is a field being populated, not gatekeeping being introduced")
+show(fig)
+fig_caption(unit="referral claim", basis="sample", note="Grey years are not interpretable. Companion values in the table above.", title='Figure D.1: The primary-care gate')
+```
+
+## D.2 Who refers
+
+Among referral claims that do carry a referrer, primary health centres account for 31.3 per cent, primary clinics 29.6 per cent, hospitals 21.0 per cent and general practitioners 17.6 per cent. The public primary health centre is therefore the single largest source but a minority one: more than three referrals in five originate outside it, mostly in private primary care. Referral policy that reaches only the public network reaches less than a third of the flow.
+
+```{python}
+#| label: t-referrer
+# Table D.2: Who refers. Reads outputs/eng_referrer_type.csv; the table is also written to outputs/tables/.
+rt = D("eng_referrer_type").rename(columns={"perujuk": "Referring facility", "raw": "Claims, sample",
+                                            "pct": "Share, per cent"})
+rt["Referring facility"] = rt["Referring facility"].replace({
+    "Puskesmas": "Primary health centre", "Klinik Pratama": "Primary clinic",
+    "Rumah Sakit": "Hospital", "Dokter Umum": "General practitioner",
+    "Klinik Utama": "Specialist clinic", "Dokter Gigi": "Dentist",
+    "Apotik": "Pharmacy", "Laboratorium": "Laboratory", "Lainnya": "Other"})
+rt = rt.groupby("Referring facility", as_index=False).agg({"Claims, sample": "sum", "Share, per cent": "sum"})
+tbl(rt.sort_values("Claims, sample", ascending=False), unit="referral claim", basis="sample", prec=1, name="tbl_referrer", title='Table D.2: Who refers · Unit: referral claim')
+```
+
+```{python}
+#| label: f-referrer
+# Figure D.2: Who refers. Reads outputs/eng_referrer_type.csv; draws the chart as inline SVG.
+rf = D("eng_referrer_type").copy()
+rf = rf[rf["pct"] > 0].sort_values("pct")
+fig, ax = newfig(9, 4.2)
+ax.barh(range(len(rf)), rf["pct"], color=[NAVY if v > 15 else LGREY for v in rf["pct"]], height=0.6)
+NAMES = {"Puskesmas": "Primary health centre", "Klinik Pratama": "Primary clinic", "Rumah Sakit": "Hospital",
+         "Dokter Umum": "General practitioner", "Klinik Utama": "Specialist clinic", "Dokter Gigi": "Dentist",
+         "Apotik": "Pharmacy", "Laboratorium": "Laboratory", "Lainnya": "Other"}
+ax.set_yticks(range(len(rf))); ax.set_yticklabels([NAMES.get(x, x) for x in rf["perujuk"]], fontsize=9)
+ax.set_xlabel("per cent of referral claims")
+ax.set_xlim(0, rf["pct"].max() * 1.18)
+for i, v in enumerate(rf["pct"]):
+    ax.text(v + 0.4, i, f"{v:.1f}", va="center", fontsize=9, color="#334155")
+ax.set_title("More than three referrals in five originate outside the public health centre")
+show(fig)
+fig_caption(unit="referral claim", basis="sample", note="Companion values in the table above.", title='Figure D.2: Who refers')
+```
+
+## D.3 Distance and the emergency door
+
+Referral is local. Of 219,833 referral events with a resolvable geography, 94.7 per cent stay inside the patient's own district, 4.2 per cent cross a district boundary and 1.1 per cent cross a province boundary. Emergency entry is rare and falling, from 1.7 per cent of referral claims in 2015 to 1.3 per cent in 2024. Both figures describe a disease group that is managed as scheduled care close to home, which is appropriate, and both also mean that a patient whose district cannot deliver a service is unlikely to be referred out of it.
+
+```{python}
+#| label: t-refgeo
+# Table D.3: Distance and the emergency door. Reads outputs/eng_referral_geo.csv; the table is also written to outputs/tables/.
+rg = D("eng_referral_geo")
+rgt = pd.DataFrame({
+    "Referral geography": ["Within the patient's district", "Across a district boundary", "Across a province boundary"],
+    "Events": [int(rg["same_kab"].iloc[0]), int(rg["cross_kab"].iloc[0]), int(rg["cross_prov"].iloc[0])]})
+rgt["Share, per cent"] = (100 * rgt["Events"] / int(rg["tot"].iloc[0])).round(2)
+tbl(rgt, unit="referral event", basis="sample", prec=2,
+    note=f"Total resolvable referral events {int(rg['tot'].iloc[0]):,}.", name="tbl_refgeo", title='Table D.3: Distance and the emergency door · Unit: referral event')
+```
+
+```{python}
+#| label: t-emerg
+# Table D.4: Distance and the emergency door. Reads outputs/eng_emergency_year.csv; the table is also written to outputs/tables/.
+em = D("eng_emergency_year").rename(columns={"yr": "Year", "raw_igd": "Emergency claims, sample",
+                                             "tot_fkrtl": "All referral claims, sample",
+                                             "wt_igd": "Emergency, projected", "pct_igd": "Emergency, per cent"})
+tbl(em, unit="referral claim", basis="both", prec=1, name="tbl_emerg", title='Table D.4: Distance and the emergency door · Unit: referral claim')
+```
+
+```{python}
+#| label: f-emerg
+# Figure D.3: Distance and the emergency door. Reads outputs/eng_emergency_year.csv; draws the chart as inline SVG.
+em2 = D("eng_emergency_year")
+fig, ax = newfig(9, 4.0)
+ax.plot(em2["yr"], em2["pct_igd"], marker="o", lw=2.2, color=RED)
+zero_base(ax, list(em2["pct_igd"]))
+ax.set_xlabel("year"); ax.set_ylabel("per cent of referral claims\nentering through emergency")
+ax.set_title("Emergency entry for musculoskeletal problems fell from 1.7 to 1.3 per cent")
+show(fig)
+fig_caption(unit="referral claim", basis="sample", note="Companion values in the table above.", title='Figure D.3: Distance and the emergency door')
+```
+
+## D.4 Where members are registered
+
+Members are registered close to home: 96.1 per cent at a facility in their own province and 87.9 per cent in their own district. The residual twelve per cent registered outside their district is the population for whom the primary-care gate is least likely to work as designed, since the registered facility is not the one they can reach.
+
+```{python}
+#| label: t-mfgeo
+# Table D.5: Where members are registered. Reads outputs/eng_mf_geo.csv; the table is also written to outputs/tables/.
+mg = D("eng_mf_geo").rename(columns={"tot": "Members with a resolvable registration",
+                                     "same_prov": "Same province, per cent",
+                                     "same_kab": "Same district, per cent"})
+tbl(mg, unit="person", basis="sample", prec=1, name="tbl_mfgeo", title='Table D.5: Where members are registered · Unit: person')
+```
+
+```{python}
+#| label: t-mfprov
+# Table D.6: Where members are registered. Reads outputs/eng_geo_prov.csv, outputs/eng_mf_geo_prov.csv; the table is also written to outputs/tables/.
+mp = D("eng_mf_geo_prov").rename(columns={"prov": "Province code", "members": "Members",
+                                          "pct_same_kab": "Registered in own district, per cent"})
+prov_names = D("eng_geo_prov")[["prov", "prov_name"]].rename(columns={"prov": "Province code", "prov_name": "Province"})
+mp = mp.merge(prov_names, on="Province code", how="left")
+tbl(mp[["Province", "Members", "Registered in own district, per cent"]].sort_values("Registered in own district, per cent"),
+    unit="person", basis="sample", prec=1,
+    note="Ordered from the province where members are least often registered in their own district.", name="tbl_mfprov", title='Table D.6: Where members are registered · Unit: person')
+```
+
+```{python}
+#| label: f-mfprov
+# Figure D.4: Where members are registered. Reads outputs/eng_geo_prov.csv, outputs/eng_mf_geo_prov.csv; draws the chart as inline SVG.
+mf = D("eng_mf_geo_prov").merge(D("eng_geo_prov")[["prov", "prov_name"]], on="prov", how="left")
+mf = mf.dropna(subset=["prov_name"]).sort_values("pct_same_kab")
+fig, ax = newfig(9, 6.4)
+ax.barh(range(len(mf)), mf["pct_same_kab"], color=BLUE, height=0.66)
+ax.set_yticks(range(len(mf))); ax.set_yticklabels(mf["prov_name"], fontsize=7.6)
+ax.set_xlim(0, 100); ax.set_xlabel("per cent of members registered in their own district")
+ax.axvline(87.9, color=RED, lw=1.4, ls="--")
+ax.text(88.6, 1.2, "national 87.9", color=RED, fontsize=8.5)
+ax.set_title("Registration outside the home district is concentrated in a handful of provinces")
+show(fig)
+fig_caption(unit="person", basis="sample", note="Companion values in the table above.", title='Figure D.4: Where members are registered')
+```
+
+:::
+
+# Pillar E. Geography {#geography}
+
+::: {.domain-box}
+E Pillar E · islands · provinces · joint replacement deserts · district coverage
+:::
+::: {.domain-sub}
+**Question:** where in Indonesia are people served, and where does joint replacement not happen?
+:::
+
+
+```{python}
+#| label: mapsetup
+# Province map helper: reads geo/id_prov.topo.json and geo/provinces.csv; draws one choropleth per call as inline SVG.
+PROV_POLYS = provinces()          # province polygons decoded from geo/id_prov.topo.json
+
+def choropleth(values, title, label, fmt="{:,.0f}"):
+    """values: dict of province code to number."""
+    from matplotlib.collections import PolyCollection
+    import matplotlib.cm as cm
+    from matplotlib.colors import Normalize
+    vals = [v for v in values.values() if v == v]
+    norm = Normalize(min(vals), max(vals)); mp = MAP_CMAP        # the house sequential ramp, light to navy, for every map
+    fig, ax = plt.subplots(figsize=(9.6, 4.4))
+    polys, cols = [], []
+    for code, geo in PROV_POLYS.items():
+        v = values.get(code, float("nan"))
+        c = mp(norm(v)) if v == v else "#e2e8f0"
+        for r in geo["rings"]:
+            if len(r) > 2:
+                polys.append(r); cols.append(c)
+    ax.add_collection(PolyCollection(polys, facecolors=cols, edgecolors="white", linewidths=0.3))
+    ax.autoscale_view(); ax.set_aspect(1.0); ax.axis("off"); ax.grid(False)
+    sm = cm.ScalarMappable(norm=norm, cmap=mp); sm.set_array([])
+    cb = fig.colorbar(sm, ax=ax, fraction=0.025, pad=0.01)
+    cb.set_label(label, fontsize=9)
+    ax.set_title(title)
+    show(fig)
+```
+
+::: {.panel-tabset}
+## E.1 The island gradient
+
+The served rate runs from 14,018 per 100,000 in Java to 4,666 in Maluku and Papua, a ratio of three. Sumatra sits at 11,807, Sulawesi at 11,350, Bali and Nusa Tenggara at 10,123 and Kalimantan at 9,812. The ordering is the familiar one for Indonesian health services and it is steeper for musculoskeletal care than for care in general, because the disease group is diagnosed rather than presented: somebody has to attach a musculoskeletal code to the visit, and the density of clinicians who do that varies more than the density of clinics.
+
+The inverse pattern in admissions is worth stating beside it. The islands with the lowest served rates have the highest share of served patients who are admitted: 8.3 per cent in Sulawesi and 8.0 per cent in Maluku and Papua against 4.2 per cent in Java. Fewer people reach care in the east, and those who do are sicker when they arrive.
+
+```{python}
+#| label: t-island
+# Table E.1: The island gradient. Reads outputs/eng_served_rate_island.csv; the table is also written to outputs/tables/.
+il = D("eng_served_rate_island").rename(columns={"island": "Island group", "msk_wt": "Projected people served",
+                                                 "genpop_wt": "Projected members", "rate_per100k": "Served per 100,000"})
+il = il[il["Island group"] != "Tidak diketahui"]
+tbl(il, unit="person", basis="weighted", prec=0, name="tbl_island", title='Table E.1: The island gradient · Unit: person')
+```
+
+```{python}
+#| label: f-island
+# Figure E.1: The island gradient. Reads outputs/eng_served_rate_island.csv; draws the chart as inline SVG.
+il2 = D("eng_served_rate_island")
+il2 = il2[il2["island"] != "Tidak diketahui"].sort_values("rate_per100k")
+fig, ax = newfig(9, 4.2)
+ax.barh(range(len(il2)), il2["rate_per100k"], color=NAVY, height=0.6)
+ax.set_yticks(range(len(il2))); ax.set_yticklabels(il2["island"])
+ax.set_xlabel("people served per 100,000 members")
+ax.xaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:,.0f}"))
+ax.set_xlim(0, il2["rate_per100k"].max() * 1.15)
+for i, v in enumerate(il2["rate_per100k"]):
+    ax.text(v * 1.01, i, f"{v:,.0f}", va="center", fontsize=9, color="#334155")
+ax.set_title("Java serves three times the rate of Maluku and Papua")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure E.1: The island gradient')
+```
+
+```{python}
+#| label: t-islandprofile
+# Table E.2: The island gradient. Reads outputs/x_island_profile.csv; the table is also written to outputs/tables/.
+ip = D("x_island_profile").rename(columns={
+    "island": "Island group", "wt_pts": "Projected people served", "pct_arth": "Joint replacement, per cent",
+    "pct_img": "Advanced imaging, per cent", "pct_inp": "Admitted, per cent",
+    "pct_multiyr": "Care in two or more years, per cent", "cost_per_pt_juta": "Spending per patient, million rupiah"})
+ip = ip[ip["Island group"] != "Tidak diketahui"]
+tbl(ip, unit="person", basis="weighted", prec=3,
+    note="Ten-year figures within the served population of each island group.", name="tbl_islandprofile", title='Table E.2: The island gradient · Unit: person')
+```
+
+## E.2 Province
+
+Yogyakarta has the highest served rate at 17,252 per 100,000, followed by Central Java at 15,521, Bali at 14,370 and Bengkulu at 14,336. Papua is lowest at 3,244 and West Papua next at 5,492. The spread between highest and lowest province is a factor of 5.3, which is wider than the island spread because provinces within an island differ as much as islands do.
+
+```{python}
+#| label: f-mapprov
+# Figure E.2: Province. Reads outputs/x_province_profile.csv; draws the chart as inline SVG.
+pp = D("x_province_profile")
+pp = pp[pp["prov"] != 99]
+choropleth({int(r.prov): float(r.rate_per100k) for r in pp.itertuples()},
+           "Served rate for musculoskeletal care, by province", "people served per 100,000 members")
+fig_caption(unit="person", basis="weighted",
+            note="Provinces with no resolvable sample are drawn in grey. Companion values in the table below.", title='Figure E.2: Province')
+```
+
+```{python}
+#| label: t-provrate
+# Table E.3: Province. Reads outputs/the objects above; the table is also written to outputs/tables/.
+pr = pp[["prov_name", "island", "wt_pts", "rate_per100k", "arth_per100k", "pct_img", "pct_inp", "pct_multiyr", "cost_per_pt_juta"]].copy()
+pr.columns = ["Province", "Island group", "Projected people served", "Served per 100,000",
+              "Joint replacement per 100,000", "Advanced imaging, per cent", "Admitted, per cent",
+              "Care in two or more years, per cent", "Spending per patient, million rupiah"]
+tbl(pr.sort_values("Served per 100,000", ascending=False), unit="person", basis="weighted", prec=2,
+    note="All 34 provinces with a resolvable sample. Joint replacement rates rest on very small counts and should not be read one province at a time.", name="tbl_provrate", title='Table E.3: Province · Unit: person')
+```
+
+## E.3 What varies with what across provinces
+
+Plotting the joint replacement rate against the served rate across provinces shows that the two are only loosely related. Provinces with similar served rates differ several-fold in how many joint replacements their members receive, and the highest joint replacement rates are not in the provinces with the highest served rates. Bali reaches 26.7 joint replacements per 100,000 at a served rate of 14,370 while Yogyakarta reaches 15.0 at a higher served rate of 17,252. Access to diagnosis and access to the operation are therefore separate problems with separate geographies, and closing one would not close the other.
+
+```{python}
+#| label: f-provscatter
+# Figure E.3: What varies with what across provinces. Reads outputs/the objects above; draws the chart as inline SVG.
+ps = pp.dropna(subset=["arth_per100k"])
+fig, ax = newfig(9, 4.8)
+isl = {i: SEQ[k % len(SEQ)] for k, i in enumerate(sorted(set(ps["island"])))}
+for i, c in isl.items():
+    s = ps[ps["island"] == i]
+    ax.scatter(s["rate_per100k"], s["arth_per100k"], s=46, color=c, label=i, alpha=0.9)
+for r in ps.itertuples():
+    if r.arth_per100k > 20 or r.rate_per100k > 15000 or r.arth_per100k < 1:
+        ax.annotate(r.prov_name, (r.rate_per100k, r.arth_per100k), fontsize=7.5,
+                    xytext=(4, 4), textcoords="offset points", color="#334155")
+ax.set_xlabel("people served per 100,000 members")
+ax.set_ylabel("joint replacements per 100,000 members")
+ax.set_xlim(0, ps["rate_per100k"].max() * 1.1); ax.set_ylim(0, ps["arth_per100k"].max() * 1.15)
+ax.xaxis.set_major_formatter(FuncFormatter(lambda v, p: f"{v:,.0f}"))
+ax.legend(fontsize=8, ncols=3)
+ax.set_title("Reaching diagnosis and reaching the operation are separate geographies")
+show(fig)
+fig_caption(unit="province", basis="weighted", note="Companion values in the province table above.", title='Figure E.3: What varies with what across provinces')
+```
+
+## E.4 Where joint replacement does not happen
+
+Twelve of the 34 provinces record a joint replacement rate below 5 per 100,000 members, and two, Papua and West Papua, record essentially none. Bali at 26.7 and Central Java at 23.8 are at the other end. The gap is not a subtle gradient; it is the difference between a service existing and not existing, and it survives every adjustment available here. The report calls these low-rate provinces service gaps rather than deserts, because the sample cannot distinguish between an operation that was never offered and one performed outside the insurance scheme.
+
+```{python}
+#| label: t-arthprov
+# Table E.4: Where joint replacement does not happen. Reads outputs/eng_arth_rate_prov.csv; the table is also written to outputs/tables/.
+ap2 = D("eng_arth_rate_prov").rename(columns={"prov_name": "Province", "island": "Island group",
+                                              "arth_wt": "Projected joint replacements",
+                                              "genpop_wt": "Projected members",
+                                              "rate_per100k": "Joint replacements per 100,000"})
+tbl(ap2[["Province", "Island group", "Projected joint replacements", "Projected members",
+         "Joint replacements per 100,000"]].sort_values("Joint replacements per 100,000", ascending=False),
+    unit="person", basis="weighted", prec=1,
+    note="Ten-year totals. Provinces absent from this table recorded no joint replacement in the sample at all.", name="tbl_arthprov", title='Table E.4: Where joint replacement does not happen · Unit: person')
+```
+
+```{python}
+#| label: f-arthprov
+# Figure E.4: Where joint replacement does not happen. Reads outputs/eng_arth_rate_prov.csv; draws the chart as inline SVG.
+ap3 = D("eng_arth_rate_prov")
+choropleth({int(r.prov): float(r.rate_per100k) for r in ap3.itertuples()},
+           "Joint replacement rate, by province", "joint replacements per 100,000 members")
+fig_caption(unit="person", basis="weighted",
+            note="Grey provinces recorded no joint replacement in the ten-year sample. Companion values in the table above.", title='Figure E.4: Where joint replacement does not happen')
+```
+
+## E.5 District coverage of the sample
+
+The sample resolves to 516 districts, which is effectively the whole country, but the count of served patients in a single district is often in the tens. District-level served rates are therefore computed and retained in the output bundle, and are not presented as findings here, because a rate built on a two-figure numerator is a statement about sampling rather than about the district. The province is the finest geography this report interprets.
+
+```{python}
+#| label: t-district
+# Table E.5: District coverage of the sample. Reads outputs/eng_district_prev.csv; the table is also written to outputs/tables/.
+dp = D("eng_district_prev")
+dsum = pd.DataFrame({
+    "Measure": ["Districts with any served patient", "Median served patients per district, sample",
+                "Districts with fewer than 100 sample patients", "Districts with fewer than 30 sample patients",
+                "Largest district count, sample"],
+    "Value": [len(dp), float(dp["raw_pts"].median()), int((dp["raw_pts"] < 100).sum()),
+              int((dp["raw_pts"] < 30).sum()), int(dp["raw_pts"].max())]})
+tbl(dsum, unit="district", basis="sample", prec=0,
+    note="Why district-level rates are computed but not interpreted.", name="tbl_district", title='Table E.5: District coverage of the sample · Unit: district')
+```
+
+:::
+
+# Pillar F2. Process, continuity and outcome {#process}
+
+::: {.domain-box}
+F2 Pillar F2 · imaging for low back pain · continuity of care · safety and mortality
+:::
+::: {.domain-sub}
+**Question:** is advanced imaging used for low back pain, does care continue over the years, and what happens to patients?
+:::
+
+
+::: {.panel-tabset}
+## P.1 Advanced imaging for low back pain
+
+Clinical guidelines in every major system advise against magnetic resonance or computed tomography for uncomplicated low back pain in the first six weeks, because the imaging rarely changes management and frequently finds age-related abnormalities that lead to further intervention. Of 68,550 sample patients with a back or spine diagnosis, 6,656 received advanced imaging at some point, 9.7 per cent, and 3,233 received it within 42 days of the first recorded diagnosis, 4.7 per cent. The early-imaging figure is the guideline-relevant one, and roughly one back-pain patient in twenty is imaged early.
+
+That is a moderate rate by international comparison and it is rising. Advanced imaging claims for musculoskeletal indications rose from 459 sample claims in 2017 to 2,361 in 2024, projecting to 43,349 and 205,648, growth of 4.7 times against 1.9 times for musculoskeletal contacts overall. Advanced imaging is therefore growing at more than twice the rate of the care it is meant to support.
+
+```{python}
+#| label: t-lbpimg
+# Table P.1: Advanced imaging for low back pain. Reads outputs/eng_lbp_imaging.csv; the table is also written to outputs/tables/.
+li = D("eng_lbp_imaging").rename(columns={
+    "n_lbp": "Back or spine patients", "n_any_img": "With advanced imaging at any time",
+    "pct_any_img": "Any imaging, per cent", "n_early_img": "Imaged within 42 days of diagnosis",
+    "pct_early_img": "Early imaging, per cent"})
+tbl(li, unit="person", basis="sample", prec=1,
+    note="Early imaging is the guideline-relevant measure. Ten-year window.", name="tbl_lbpimg", title='Table P.1: Advanced imaging for low back pain · Unit: person')
+```
+
+```{python}
+#| label: t-imgyear
+# Table P.2: Advanced imaging for low back pain. Reads outputs/eng_img_year.csv; the table is also written to outputs/tables/.
+iy = D("eng_img_year").rename(columns={"yr": "Year", "raw_img": "Imaging claims, sample",
+                                       "wt_img": "Imaging claims, projected", "raw_img_pts": "Patients imaged, sample"})
+tbl(iy, unit="imaging claim", basis="both", prec=0,
+    note="Zero before 2017 because advanced imaging is identified through the descriptive case-mix group, which is numeric until the end of 2016.", name="tbl_imgyear", title='Table P.2: Advanced imaging for low back pain · Unit: imaging claim')
+```
+
+```{python}
+#| label: f-imgyear
+# Figure P.1: Advanced imaging for low back pain. Reads outputs/eng_img_year.csv; draws the chart as inline SVG.
+iy2 = D("eng_img_year").dropna(subset=["wt_img"])
+fig, ax = newfig(9, 4.2)
+ax.bar(iy2["yr"], iy2["wt_img"] / 1e3, color=AMBER, width=0.66)
+zero_base(ax, list(iy2["wt_img"] / 1e3))
+ax.set_xlabel("year"); ax.set_ylabel("thousand imaging claims, projected")
+ax.set_title("Advanced imaging grew 4.7 times while musculoskeletal contacts grew 1.9 times")
+show(fig)
+fig_caption(unit="imaging claim", basis="weighted", note="Companion values in the table above.", title='Figure P.1: Advanced imaging for low back pain')
+```
+
+### P.1.1 Who gets imaged
+
+Among back and spine patients the imaging rate is 1.93 per cent for nationally subsidised members, 4.27 per cent for regionally subsidised members, 5.62 per cent for formal-sector workers, 7.20 per cent for non-workers and 7.48 per cent for the self-paying informal segment. The poorest segment is imaged at roughly a quarter the rate of the self-paying one for the same recorded diagnosis. This is the clearest single equity result in the report, because unlike an operation, imaging has no waiting list, no surgeon and no bed to ration it: the tariff is the same for every member and the difference is who asks and who is offered.
+
+```{python}
+#| label: t-imgseg
+# Table P.3: Who gets imaged. Reads outputs/x_imaging_by_segment_lbp.csv; the table is also written to outputs/tables/.
+isg = D("x_imaging_by_segment_lbp").rename(columns={"seg_lab": "Membership segment", "n": "Back or spine patients",
+                                                    "imaged": "Imaged", "pct": "Imaged, per cent"})
+isg["Membership segment"] = isg["Membership segment"].replace({
+    "PBI APBN": "Nationally subsidised", "PBI APBD": "Regionally subsidised",
+    "PBPU (Mandiri)": "Self-paying informal", "PPU": "Formal-sector worker",
+    "Bukan Pekerja": "Non-worker", "Missing": "Not recorded"})
+tbl(isg.sort_values("Imaged, per cent", ascending=False), unit="person", basis="sample", prec=2, name="tbl_imgseg", title='Table P.3: Who gets imaged · Unit: person')
+```
+
+### P.1.2 The imaging gradient with age, sex, segment and island held together
+
+A logistic model on the same population confirms the pattern and shows that it is not an artefact of age or geography. Relative to the nationally subsidised, the odds of receiving advanced imaging are 3.81 times higher for the self-paying informal segment, 3.43 for non-workers, 3.14 for formal-sector workers and 2.26 for the regionally subsidised. The island terms run the other way and are large: relative to Bali and Nusa Tenggara, odds are 0.63 in Sumatra, 0.65 in Sulawesi and 0.56 in Maluku and Papua. Women have 1.22 times the odds of men, and every ten years of age adds 5.5 per cent.
+
+```{python}
+#| label: t-imgmodel
+# Table P.4: The imaging gradient with age, sex, segment and island held together. Reads outputs/the objects above; the table is also written to outputs/tables/.
+TERM = {"(Intercept)": "Baseline odds", "age_c": "Per ten years of age",
+        "sex_labPerempuan": "Female against male",
+        "seg_labBukan Pekerja": "Non-worker against nationally subsidised",
+        "seg_labPBI APBD": "Regionally subsidised against nationally subsidised",
+        "seg_labPBPU (Mandiri)": "Self-paying informal against nationally subsidised",
+        "seg_labPPU": "Formal worker against nationally subsidised",
+        "seg_labMissing": "Segment not recorded",
+        "islandJawa": "Java against Bali and Nusa Tenggara",
+        "islandKalimantan": "Kalimantan against Bali and Nusa Tenggara",
+        "islandMaluku-Papua": "Maluku and Papua against Bali and Nusa Tenggara",
+        "islandSulawesi": "Sulawesi against Bali and Nusa Tenggara",
+        "islandSumatera": "Sumatra against Bali and Nusa Tenggara",
+        "islandTidak diketahui": "Island not resolvable"}
+def model_tbl(name):
+    m = D(name).copy()
+    m["Term"] = m["term"].map(TERM).fillna(m["term"])
+    m = m[~m["term"].isin(["seg_labMissing", "islandTidak diketahui"])]
+    m = m[["Term", "or", "lo", "hi", "p"]]
+    m.columns = ["Term", "Odds ratio", "Lower bound", "Upper bound", "p value"]
+    return m
+tbl(model_tbl("x_model_imaging"), unit="person", basis="sample", prec=3,
+    note="Logistic regression among back and spine patients. Bounds are 95 per cent. Two terms with no usable support, segment not recorded and island not resolvable, are omitted from display and retained in the output bundle.", name="tbl_imgmodel", title='Table P.4: The imaging gradient with age, sex, segment and island held together · Unit: person')
+```
+
+```{python}
+#| label: f-imgmodel
+# Figure P.2: The imaging gradient with age, sex, segment and island held together. Reads outputs/x_model_imaging.csv; draws the chart as inline SVG.
+mm = D("x_model_imaging")
+mm = mm[~mm["term"].isin(["(Intercept)", "seg_labMissing", "islandTidak diketahui"])].copy()
+mm["lab"] = mm["term"].map(TERM).fillna(mm["term"])
+mm = mm.sort_values("or")
+fig, ax = newfig(9, 4.8)
+y = np.arange(len(mm))
+ax.hlines(y, mm["lo"], mm["hi"], color=GREY, lw=2)
+ax.scatter(mm["or"], y, s=44, color=[GREEN if v > 1 else RED for v in mm["or"]], zorder=3)
+ax.axvline(1, color="#334155", lw=1.2)
+ax.set_yticks(y); ax.set_yticklabels(mm["lab"], fontsize=8.5)
+ax.set_xscale("log"); ax.set_xlabel("odds ratio, log scale"); log_ticks(ax)
+ax.set_title("Every non-subsidised segment is imaged at two to four times the odds of the poorest")
+show(fig)
+fig_caption(unit="person", basis="sample", note="Companion values in the table above.", title='Figure P.2: The imaging gradient with age, sex, segment and island held together')
+```
+
+## P.2 Continuity of care
+
+Musculoskeletal disease is chronic and its treatment is a course rather than an event, so the share of patients seen in two or more distinct calendar years is a reasonable proxy for whether the system holds on to them. Across the cohort it is 66.7 per cent for knee and hip osteoarthritis, 64.3 per cent for back and spine disorders, 58.1 per cent for other osteoarthritis, 49.8 per cent for inflammatory arthritis, 47.4 per cent for gout, 35.8 per cent for osteoporosis and 29.2 per cent for the soft-tissue group. The ordering follows chronicity, which is reassuring, but the levels are low for the conditions that require lifelong management.
+
+```{python}
+#| label: t-retention
+# Table P.5: Continuity of care. Reads outputs/eng_retention.csv; the table is also written to outputs/tables/.
+rt = D("eng_retention").rename(columns={"grp": "Diagnostic group", "n_pts": "Patients, sample",
+                                        "wt_pts": "Projected patients", "n_multi": "Seen in two or more years",
+                                        "pct_multiyr": "Retained, per cent", "mean_visits": "Mean contacts"})
+rt["Diagnostic group"] = [g.split(" (")[0] for g in rt["Diagnostic group"]]
+tbl(rt.sort_values("Retained, per cent", ascending=False), unit="person", basis="both", prec=1, name="tbl_retention", title='Table P.5: Continuity of care · Unit: person')
+```
+
+```{python}
+#| label: f-retention
+# Figure P.3: Continuity of care. Reads outputs/eng_retention.csv; draws the chart as inline SVG.
+rt2 = D("eng_retention").sort_values("pct_multiyr")
+fig, ax = newfig(9, 4.4)
+ax.barh(range(len(rt2)), rt2["pct_multiyr"], color=TEAL, height=0.6)
+ax.set_yticks(range(len(rt2))); ax.set_yticklabels([g.split(" (")[0] for g in rt2["grp"]], fontsize=9)
+ax.set_xlim(0, 100); ax.set_xlabel("per cent seen in two or more calendar years")
+for i, v in enumerate(rt2["pct_multiyr"]):
+    ax.text(v + 1, i, f"{v:.1f}", va="center", fontsize=9, color="#334155")
+ax.set_title("Half of inflammatory arthritis patients are never seen in a second year")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure P.3: Continuity of care')
+```
+
+### P.2.1 Gaps between contacts
+
+Across 1,025,037 consecutive contact pairs the median gap is 7 days and 2.9 per cent of gaps exceed a year. A median of a week describes a population in an active course of treatment, typically physiotherapy, rather than one on maintenance review. The two facts together, a very short median gap and a large minority of patients seen in only one year, describe a system that delivers intense short episodes and then loses the patient.
+
+```{python}
+#| label: t-gap
+# Table P.6: Gaps between contacts. Reads outputs/eng_visit_gap.csv; the table is also written to outputs/tables/.
+vg = D("eng_visit_gap").rename(columns={"n_gaps": "Consecutive contact pairs", "median_gap": "Median gap, days",
+                                        "pct_gap_gt365": "Gaps longer than a year, per cent"})
+tbl(vg, unit="contact pair", basis="sample", prec=1, name="tbl_gap", title='Table P.6: Gaps between contacts · Unit: contact pair')
+```
+
+### P.2.2 Gout, where continuity is the treatment
+
+Gout is managed by urate-lowering therapy taken indefinitely, and its clinical failure mode is stopping. Of 39,692 gout patients, the mean number of gout contacts is 2.1, the median is 1 and only 21.3 per cent are seen in two or more calendar years. Four gout patients in five appear once and disappear. The claims record cannot see whether they continued to collect medication elsewhere or simply stopped, so the report states the contact pattern and does not claim a treatment-adherence figure.
+
+```{python}
+#| label: t-gout
+# Table P.7: Gout, where continuity is the treatment. Reads outputs/eng_gout_continuity.csv; the table is also written to outputs/tables/.
+gc = D("eng_gout_continuity").rename(columns={"n_gout": "Gout patients", "mean_visits": "Mean gout contacts",
+                                              "median_visits": "Median gout contacts",
+                                              "pct_multiyr": "Seen in two or more years, per cent"})
+tbl(gc, unit="person", basis="sample", prec=1, name="tbl_gout", title='Table P.7: Gout, where continuity is the treatment · Unit: person')
+```
+
+### P.2.3 Inflammatory arthritis and specialist engagement
+
+Of 58,367 patients with an inflammatory arthritis code, the mean number of referral-level contacts is 3.8 and the median is zero, meaning more than half of them never reach specialist care at all. Sustained engagement across two or more calendar years is 63.2 per cent, higher than the retention figure for the same group in the previous table because it counts contacts at either level. Rheumatoid arthritis without a rheumatologist and without disease-modifying therapy leads to joint destruction within a few years, and a median of zero specialist contacts is the most clinically consequential number in this pillar.
+
+```{python}
+#| label: t-ra
+# Table P.8: Inflammatory arthritis and specialist engagement. Reads outputs/eng_ra_continuity.csv; the table is also written to outputs/tables/.
+ra = D("eng_ra_continuity").rename(columns={"n_ra": "Inflammatory arthritis patients",
+                                            "mean_fkrtl_visits": "Mean referral contacts",
+                                            "median_fkrtl_visits": "Median referral contacts",
+                                            "pct_multiyr": "Engaged in two or more years, per cent"})
+tbl(ra, unit="person", basis="sample", prec=1,
+    note="Referral contacts count only specialist-level care. A median of zero means more than half of the group never reached it.", name="tbl_ra", title='Table P.8: Inflammatory arthritis and specialist engagement · Unit: person')
+```
+
+## P.3 Safety and mortality
+
+Musculoskeletal disease rarely kills, and the mortality figures here are best read as a description of who dies while under musculoskeletal care rather than of the disease. In-hospital case fatality across 28,668 musculoskeletal admissions is 1.34 per cent, 384 deaths. Deaths recorded in the membership file among cohort members run between 148 and 827 a year. Implant complication codes appear for 19 of the 487 joint replacement patients, 3.9 per cent, which is within the published range for revision and complication after arthroplasty but rests on a count too small to compare with anything.
+
+```{python}
+#| label: t-cfr
+# Table P.9: Safety and mortality. Reads outputs/eng_cfr_inp.csv; the table is also written to outputs/tables/.
+cf = D("eng_cfr_inp").rename(columns={"n_inp": "Musculoskeletal admissions", "n_death": "In-hospital deaths",
+                                      "cfr_pct": "Case fatality, per cent"})
+tbl(cf, unit="admission", basis="sample", prec=3,
+    note="Death is the discharge status coded 3 only, which excludes patients who died after discharge.", name="tbl_cfr", title='Table P.9: Safety and mortality · Unit: admission')
+```
+
+```{python}
+#| label: t-mortyear
+# Table P.10: Safety and mortality. Reads outputs/eng_mort_inhosp.csv; the table is also written to outputs/tables/.
+my = D("eng_mort_inhosp").rename(columns={"yr": "Year", "raw_deaths": "In-hospital deaths, sample",
+                                          "wt_deaths": "Projected deaths"})
+tbl(my, unit="death", basis="both", prec=0, name="tbl_mortyear", title='Table P.10: Safety and mortality · Unit: death')
+```
+
+```{python}
+#| label: f-mortyear
+# Figure P.4: Safety and mortality. Reads outputs/eng_mort_inhosp.csv; draws the chart as inline SVG.
+mv = D("eng_mort_inhosp")
+fig, ax = newfig(9, 4.0)
+ax.bar(mv["yr"], mv["raw_deaths"], color=RED, width=0.66)
+zero_base(ax, list(mv["raw_deaths"]))
+ax.set_xlabel("year"); ax.set_ylabel("in-hospital deaths, sample records")
+ax.set_title("In-hospital deaths track the growth in admissions, not a change in risk")
+show(fig)
+fig_caption(unit="death", basis="sample", note="Companion values in the table above.", title='Figure P.4: Safety and mortality')
+```
+
+```{python}
+#| label: t-mortmember
+# Table P.11: Safety and mortality. Reads outputs/eng_mort_pstv18.csv; the table is also written to outputs/tables/.
+mp2 = D("eng_mort_pstv18").rename(columns={"dyear": "Year of death", "raw_deaths": "Deaths, sample",
+                                           "wt_deaths": "Projected deaths"})
+tbl(mp2, unit="death", basis="both", prec=0,
+    note="All-cause deaths recorded in the membership file among cohort members, which is a more complete death source than the discharge field but is populated only for recent snapshot years.", name="tbl_mortmember", title='Table P.11: Safety and mortality · Unit: death')
+```
+
+```{python}
+#| label: t-implant
+# Table P.12: Safety and mortality. Reads outputs/eng_implant_complic.csv; the table is also written to outputs/tables/.
+ic = D("eng_implant_complic").rename(columns={"n_arth_pts": "Joint replacement patients",
+                                              "n_t84_pts": "With an implant complication code"})
+ic["Complication rate, per cent"] = (100 * ic["With an implant complication code"] / ic["Joint replacement patients"]).round(2)
+tbl(ic, unit="person", basis="sample", prec=2, name="tbl_implant", title='Table P.12: Safety and mortality · Unit: person')
+```
+
+:::
+
+# Pillar G. Comorbidity {#comorbidity}
+
+::: {.domain-box}
+G Pillar G · chronic conditions carried · conditions at once
+:::
+::: {.domain-sub}
+**Question:** which other chronic conditions do these patients carry, and how many at once?
+:::
+
+
+::: {.panel-tabset}
+## G.1 What else these patients carry
+
+`{python} T["comorb_para"]`
+
+```{python}
+#| label: t-comorb
+# Table G.1: What else these patients carry. Reads outputs/eng_comorbid.csv; the table is also written to outputs/tables/.
+cm = D("eng_comorbid").rename(columns={"komorbid": "Comorbidity", "n_pts": "Patients", "pct": "Share, per cent"})
+cm["Comorbidity"] = cm["Comorbidity"].replace({
+    "Hipertensi (I10-15)": "Hypertension, I10 to I15", "Diabetes (E10-14)": "Diabetes, E10 to E14",
+    "Penyakit Jantung Iskemik (I20-25)": "Ischaemic heart disease, I20 to I25",
+    "Dislipidemia (E78)": "Dyslipidaemia, E78", "Stroke (I60-69)": "Stroke, I60 to I69",
+    "Penyakit Ginjal Kronik (N17-19)": "Chronic kidney disease, N17 to N19",
+    "Depresi/Mood (F30-33)": "Depression and mood disorder, F30 to F33",
+    "Obesitas (E66)": "Obesity, E66"})
+tbl(cm, unit="person", basis="sample", prec=1,
+    note="Denominator is the referral-level musculoskeletal cohort, in which comorbidity can be observed.", name="tbl_comorb", title='Table G.1: What else these patients carry · Unit: person')
+```
+
+```{python}
+#| label: f-comorb
+# Figure G.1: What else these patients carry. Reads outputs/eng_comorbid.csv; draws the chart as inline SVG.
+cm2 = D("eng_comorbid").sort_values("pct")
+fig, ax = newfig(9, 4.4)
+labs = [c.split(" (")[0] for c in cm2["komorbid"]]
+ax.barh(range(len(cm2)), cm2["pct"], color=NAVY, height=0.6)
+ax.set_yticks(range(len(cm2))); ax.set_yticklabels(labs, fontsize=9)
+ax.set_xlabel("per cent of patients with a hospital claim")
+ax.set_xlim(0, cm2["pct"].max() * 1.2)
+for i, v in enumerate(cm2["pct"]):
+    ax.text(v + 0.15, i, f"{v:.1f}", va="center", fontsize=9, color="#334155")
+ax.set_title(T["comorb_title"])
+show(fig)
+fig_caption(unit="person", basis="sample", note="Companion values in the table above.", title='Figure G.1: What else these patients carry')
+```
+
+## G.2 How many conditions at once
+
+`{python} T["count_para"]`
+
+```{python}
+#| label: t-comorbcount
+# Table G.2: How many conditions at once. Reads outputs/eng_comorbid_count.csv; the table is also written to outputs/tables/.
+cc = D("eng_comorbid_count")
+cc = cc.assign(n_komorbid=T["count_labels"])[["n_komorbid", "n_pts", "pct"]].rename(columns={
+    "n_komorbid": T["count_header"], "n_pts": "Patients", "pct": "Share of patients with a hospital claim, per cent"})
+display(tbl(cc, unit="person", basis="sample", name="tbl_comorbcount", title='Table G.2: How many conditions at once · Unit: person'))
+if not CLAIMS_ROUTE:
+    display(box("warn", "<b>Why these are bounds.</b> The engine counted the five conditions inside the database. A hospital claim whose "
+                "diagnosis fields were both empty gave an empty result, the sum of the five terms was then empty for a patient with no hit at all, and "
+                "the bin for three or more took that patient. The earlier table therefore held more condition records than the per-condition table "
+                "above (27,119 + 2 x 18,542 + 3 x 17,261 = 115,986 against 109,050 recorded). Rows 0, 1 and 2 are lower bounds, because some patients "
+                "counted under three or more belong in them; the three-or-more row is an upper bound that follows from the condition counts. The "
+                "exact split needs the raw diagnosis rows (R/00_extract.R, then render again)."))
+
+```
+
+```{python}
+#| label: f-comorbcount
+# Figure G.2: How many conditions at once. Reads outputs/eng_comorbid_count.csv; draws the chart as inline SVG.
+cc3 = D("eng_comorbid_count")
+fig, ax = newfig(9, 3.8)
+ax.bar(T["count_labels"], cc3["pct"], color=[LGREY, BLUE, NAVY, AMBER], width=0.6)
+zero_base(ax, list(cc3["pct"]))
+ax.set_xlabel("number of counted conditions"); ax.set_ylabel("per cent of patients with a hospital claim")
+for i, v in enumerate(cc3["pct"]):
+    ax.text(i, v + 0.8, f"{v:.1f}", ha="center", fontsize=9.5, color="#334155")
+ax.set_title(T["count_title"])
+show(fig)
+fig_caption(unit="person", basis="sample", note="Companion values in the table above.", title='Figure G.2: How many conditions at once')
+
+```
+
+:::
+
+# Pillar H. Economics {#economics}
+
+::: {.domain-box}
+H Pillar H · spending · drivers of growth · groups · concentration · tariff
+:::
+::: {.domain-sub}
+**Question:** how much does JKN spend on musculoskeletal care, what drives the growth, and where is the money concentrated?
+:::
+
+
+::: {.panel-tabset}
+## H.1 Spending on musculoskeletal care
+
+`{python} T["spend_para"]`
+
+```{python}
+#| label: basis-spending
+# Basis of the spending figures: which amount column is summed, and what the raw claims showed.
+# Reads outputs/basis.json (BASIS) and, on the raw-claims route, outputs/cost_claimed_vs_verified.csv and outputs/cost_field_coverage.csv.
+if CLAIMS_ROUTE:
+    cv = D("cost_claimed_vs_verified")
+    cf = D("cost_field_coverage")
+    display(box("data", "<b>Basis of spending.</b> Every rupiah figure in this pillar, and every figure derived from a patient's spending in other pillars, "
+                "sums the <b>verified amount (FKL48)</b>, the ARC standard for JKN reports (PI decision of 7 November 2026). The same claims summed on the claimed amount "
+                "(FKL47) reproduce the engine's frozen tables, which is the check this render passed before using FKL48. Table H.0 sets the two side by side."))
+    cv = cv.rename(columns={"yr": "Year", "n_claims_claimed": "Claims with a claimed amount", "claimed_bil_idr": "Claimed (FKL47), billion rupiah",
+                            "n_claims_verified": "Claims with a verified amount", "verified_bil_idr": "Verified (FKL48), billion rupiah"})
+    display(tbl(cv, unit="claim", basis="both", prec=1, name="tbl_h0_claimed_verified",
+                title="Table H.0: Claimed and verified spending by year · Unit: claim",
+                note="Same claims, same weights; only the amount column differs."))
+else:
+    display(box("warn", "<b>Basis of spending.</b> The spending figures in this edition are the <b>claimed amount (FKL47)</b>. Earlier editions called them the verified amount; "
+                "the engine summed the claimed one. ARC JKN reports use the verified amount (FKL48, PI decision of 7 November 2026), which needs the raw hospital claims: "
+                "run <code>R/00_extract.R</code> once (database access), then render again, and every rupiah figure in this report, and every figure derived "
+                "from a patient's spending, moves to FKL48."))
+```
+
+
+```{python}
+#| label: f-claimed-verified
+# Figure H.0: Verified against claimed spending by year, in per cent (raw-claims route only). Reads outputs/cost_claimed_vs_verified.csv; draws the chart as inline SVG.
+if CLAIMS_ROUTE:
+    cv0 = D("cost_claimed_vs_verified")
+    gap = 100 * (cv0["verified_bil_idr"] / cv0["claimed_bil_idr"] - 1)
+    fig, ax = newfig(9, 3.6)
+    ax.bar(cv0["yr"], gap, color=NAVY, width=0.66)
+    ax.axhline(0, color="black", linewidth=0.8)
+    lo = min(-0.2, float(gap.min()) * 1.3)
+    ax.set_ylim(lo, 0.05)
+    ax.set_xlabel("year"); ax.set_ylabel("verified minus claimed, per cent")
+    for x, v in zip(cv0["yr"], gap):
+        ax.text(x, v + lo * 0.06, "0.00" if round(v, 2) == 0 else f"{v:.2f}", ha="center", va="top", fontsize=8.5, color="#334155")
+    ax.set_xticks(list(cv0["yr"]))
+    ax.set_title("Verified spending sits within 0.2 per cent of the claimed amount")
+    show(fig)
+    fig_caption(unit="claim", basis="weighted", note="Companion values in Table H.0.", title="Figure H.0: Verified against claimed spending by year")
+```
+
+```{python}
+#| label: t-costyear
+# Table H.1: Spending on musculoskeletal care. Reads outputs/eng_cost_year.csv; the table is also written to outputs/tables/.
+cy2 = D("eng_cost_year").rename(columns={"yr": "Year", "n_claims": "Referral claims, sample",
+                                         "total_bil_idr": "Projected spending, billion rupiah",
+                                         "mean_cost": "Mean cost per claim, rupiah",
+                                         "median_cost": "Median cost per claim, rupiah"})
+tbl(cy2, unit="claim", basis="both", prec=0,
+    note=T["spend_note"], name="tbl_costyear", title='Table H.1: Spending on musculoskeletal care · Unit: claim')
+```
+
+```{python}
+#| label: f-costyear
+# Figure H.1: Spending on musculoskeletal care. Reads outputs/eng_cost_year.csv; draws the chart as inline SVG.
+cy3 = D("eng_cost_year")
+fig, ax = newfig(9, 4.4)
+ax.bar(cy3["yr"], cy3["total_bil_idr"] / 1e3, color=NAVY, width=0.66)
+zero_base(ax, list(cy3["total_bil_idr"] / 1e3))
+ax.set_xlabel("year"); ax.set_ylabel("trillion rupiah, projected")
+for x, v in zip(cy3["yr"], cy3["total_bil_idr"] / 1e3):
+    ax.text(x, v + 0.1, f"{v:.1f}", ha="center", fontsize=8.5, color="#334155")
+ax.set_title(T["spend_title"])
+show(fig)
+fig_caption(unit="claim", basis="weighted", note="Companion values in the table above.", title='Figure H.1: Spending on musculoskeletal care')
+```
+
+```{python}
+#| label: t-surgcost
+# Table H.2: Spending on musculoskeletal care. Reads outputs/eng_surg_cost_year.csv; the table is also written to outputs/tables/.
+sc = D("eng_surg_cost_year").rename(columns={"yr": "Year", "arth_bil": "Joint replacement, billion rupiah",
+                                             "spine_bil": "Spinal surgery, billion rupiah",
+                                             "all_msk_bil": "All musculoskeletal, billion rupiah",
+                                             "n_arth_claims": "Joint replacement claims, sample"})
+tbl(sc, unit="claim", basis="weighted", prec=1,
+    note="Surgical series begin in 2017 because they are identified through the descriptive case-mix group.", name="tbl_surgcost", title='Table H.2: Spending on musculoskeletal care · Unit: claim')
+```
+
+## H.2 What is driving the growth
+
+`{python} T["decomp_para1"]`
+
+`{python} T["decomp_para2"]`
+
+```{python}
+#| label: t-decomp
+# Table H.3: What is driving the growth. Reads outputs/x_cost_decomposition.csv; the table is also written to outputs/tables/.
+dd = dec[["yr", "wt_pts", "visits_per_patient", "cost_per_visit_juta", "cost_per_patient_juta",
+          "idx_patients", "idx_visits_pp", "idx_cost_pv", "idx_total"]].copy()
+dd.columns = ["Year", "People served, projected", "Contacts per patient", "Cost per contact, million rupiah",
+              "Spending per patient, million rupiah", "People index", "Contacts per patient index",
+              "Cost per contact index", "Total spending index"]
+tbl(dd, unit="person", basis="weighted", prec=2, note="Index values are 2015 equals 100.", name="tbl_decomp", title='Table H.3: What is driving the growth · Unit: person')
+```
+
+```{python}
+#| label: f-decomp
+# Figure H.2: What is driving the growth. Reads outputs/x_cost_decomposition.csv; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.6)
+for c, lab, col in [("idx_total", "total spending", NAVY), ("idx_patients", "people served", TEAL),
+                    ("idx_visits_pp", "contacts per patient", AMBER), ("idx_cost_pv", "cost per contact", RED)]:
+    ax.plot(dec["yr"], dec[c], marker="o", ms=4, lw=2.2, label=lab, color=col)
+ax.axhline(100, color=GREY, lw=1, ls="--")
+zero_base(ax, list(dec["idx_total"]))
+ax.set_xlabel("year"); ax.set_ylabel("index, 2015 equals 100"); ax.legend()
+ax.set_title(T["decomp_title"])
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure H.2: What is driving the growth')
+```
+
+## H.3 Which conditions the money goes to
+
+`{python} T["grp_para"]`
+
+```{python}
+#| label: t-costgrp
+# Table H.4: Which conditions the money goes to. Reads outputs/x_cost_by_subgroup.csv; the table is also written to outputs/tables/.
+cg = D("x_cost_by_subgroup").rename(columns={
+    "grp": "Diagnostic group", "wt_pts": "Projected patients", "cost_bil": "Spending, billion rupiah",
+    "mean_cost_juta": "Mean per patient, million rupiah", "median_cost_juta": "Median per patient, million rupiah",
+    "pct_of_spend": "Share of spending, per cent"})
+cg["Diagnostic group"] = [g.split(" (")[0] for g in cg["Diagnostic group"]]
+tbl(cg, unit="person", basis="weighted", prec=3, name="tbl_costgrp", title='Table H.4: Which conditions the money goes to · Unit: person')
+```
+
+```{python}
+#| label: f-costgrp
+# Figure H.3: Which conditions the money goes to. Reads outputs/eng_strata_patient.csv, outputs/x_cost_by_subgroup.csv; draws the chart as inline SVG.
+cg2 = D("x_cost_by_subgroup").merge(strata[["grp", "pct_w"]], on="grp")
+fig, ax = newfig(9, 4.6)
+y = np.arange(len(cg2))
+h = 0.38
+labs = [g.split(" (")[0] for g in cg2["grp"]]
+ax.barh(y + h / 2, cg2["pct_w"], height=h, color=TEAL, label="share of patients")
+ax.barh(y - h / 2, cg2["pct_of_spend"], height=h, color=NAVY, label="share of spending")
+ax.set_yticks(y); ax.set_yticklabels(labs, fontsize=9)
+ax.set_xlabel("per cent"); ax.legend()
+ax.set_xlim(0, max(cg2["pct_w"].max(), cg2["pct_of_spend"].max()) * 1.15)
+ax.set_title(T["grp_title"])
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure H.3: Which conditions the money goes to')
+```
+
+## H.4 How concentrated the spending is
+
+`{python} T["pareto_para"]`
+
+```{python}
+#| label: t-pareto
+# Table H.5: How concentrated the spending is. Reads outputs/eng_pareto.csv; the table is also written to outputs/tables/.
+pa = D("eng_pareto").rename(columns={"top_pct": "Top share of patients, per cent",
+                                     "spend_share": "Share of spending, per cent"})
+tbl(pa, unit="person", basis="weighted", prec=1, name="tbl_pareto", title='Table H.5: How concentrated the spending is · Unit: person')
+```
+
+```{python}
+#| label: f-lorenz
+# Figure H.4: How concentrated the spending is. Reads outputs/x_lorenz_cost.csv; draws the chart as inline SVG.
+lz = D("x_lorenz_cost")
+fig, ax = newfig(7.6, 5.0)
+ax.plot(lz["pop_share"] * 100, lz["cost_share"] * 100, lw=2.4, color=NAVY, label="observed")
+ax.plot([0, 100], [0, 100], lw=1.4, ls="--", color=GREY, label="equal spending")
+ax.fill_between(lz["pop_share"] * 100, lz["cost_share"] * 100, lz["pop_share"] * 100, color=NAVY, alpha=0.08)
+ax.set_xlim(0, 100); ax.set_ylim(0, 100)
+ax.set_xlabel("cumulative per cent of patients, poorest spending first")
+ax.set_ylabel("cumulative per cent of spending"); ax.legend(loc="upper left")
+ax.set_title(T["lorenz_title"])
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure H.4: How concentrated the spending is')
+```
+
+## H.5 Where the money sits in the tariff
+
+`{python} T["tariff_para1"]`
+
+`{python} T["tariff_para2"]`
+
+```{python}
+#| label: t-costsetting
+# Table H.6: Where the money sits in the tariff. Reads outputs/eng_cost_setting.csv; the table is also written to outputs/tables/.
+cs = D("eng_cost_setting").rename(columns={"kategori": "Service category", "n_claims": "Claims, sample",
+                                           "total_bil_idr": "Projected spending, billion rupiah",
+                                           "mean_cost": "Mean cost per claim, rupiah"})
+cs["Service category"] = cs["Service category"].replace({
+    "Rawat jalan MSK (non-bedah)": "Outpatient, non-surgical",
+    "Rawat inap MSK (non-bedah)": "Inpatient, non-surgical",
+    "Artroplasti (penggantian sendi)": "Joint replacement",
+    "Bedah tulang belakang": "Spinal surgery",
+    "Pencitraan lanjut (MRI/CT)": "Advanced imaging"})
+tbl(cs, unit="claim", basis="both", prec=0, name="tbl_costsetting", title='Table H.6: Where the money sits in the tariff · Unit: claim')
+```
+
+```{python}
+#| label: f-costsetting
+# Figure H.5: Where the money sits in the tariff. Reads outputs/anchor_results.csv, outputs/eng_cost_setting.csv; draws the chart as inline SVG.
+cs2 = D("eng_cost_setting").copy()
+NM = {"Rawat jalan MSK (non-bedah)": "Outpatient,\nnon-surgical", "Rawat inap MSK (non-bedah)": "Inpatient,\nnon-surgical",
+      "Artroplasti (penggantian sendi)": "Joint\nreplacement", "Bedah tulang belakang": "Spinal\nsurgery",
+      "Pencitraan lanjut (MRI/CT)": "Advanced\nimaging"}
+cs2["lab"] = cs2["kategori"].map(NM).str.replace("\n", " ")
+fig, (a1, a2) = plt.subplots(1, 2, figsize=(9.6, 4.4))
+a1.bar(cs2["lab"], cs2["total_bil_idr"] / 1e3, color=NAVY, width=0.62)
+a1.set_ylim(0, (cs2["total_bil_idr"] / 1e3).max() * 1.15)
+a1.set_ylabel("trillion rupiah, ten-year total"); a1.set_title("Total spending", fontsize=10.5)
+a1.tick_params(axis="x", labelsize=7.6); plt.setp(a1.get_xticklabels(), rotation=30, ha="right", rotation_mode="anchor")
+a2.bar(cs2["lab"], cs2["mean_cost"] / 1e6, color=AMBER, width=0.62)
+a2.set_ylim(0, (cs2["mean_cost"] / 1e6).max() * 1.15)
+a2.set_ylabel("million rupiah per claim"); a2.set_title("Price of one claim", fontsize=10.5)
+a2.tick_params(axis="x", labelsize=7.6); plt.setp(a2.get_xticklabels(), rotation=30, ha="right", rotation_mode="anchor")
+for ax_ in (a1, a2):
+    ax_.set_axisbelow(True)
+fig.suptitle(T["tariff_suptitle"], fontsize=11, fontweight="bold")
+show(fig)
+fig_caption(unit="claim", basis="both", note="Companion values in the table above.", title='Figure H.5: Where the money sits in the tariff')
+```
+
+### H.5.1 The largest case-mix groups
+
+```{python}
+#| label: t-cbg
+# Table H.7: The largest case-mix groups. Reads outputs/eng_cbg_top.csv; the table is also written to outputs/tables/.
+cb = D("eng_cbg_top").rename(columns={"cbg": "Case-mix group", "n_claims": "Claims, sample",
+                                      "total_bil_idr": "Projected spending, billion rupiah",
+                                      "mean_cost": "Mean cost per claim, rupiah"})
+tbl(cb, unit="claim", basis="both", prec=0,
+    note="The entry labelled 730 is a numeric case-mix code surviving from the years before the field became descriptive, and is retained rather than silently dropped.", name="tbl_cbg", title='Table H.7: The largest case-mix groups · Unit: claim')
+```
+
+### H.5.2 The price of an operation
+
+`{python} T["episode_para"]`
+
+```{python}
+#| label: t-arthcost
+# Table H.8: The price of an operation. Reads outputs/eng_arth_cost_per_ep.csv; the table is also written to outputs/tables/.
+ac = D("eng_arth_cost_per_ep").rename(columns={"yr": "Year", "n_episodes": "Episodes, sample",
+                                               "mean_cost_per_ep": "Mean cost per episode, rupiah",
+                                               "median_cost_per_ep": "Median cost per episode, rupiah"})
+tbl(ac, unit="surgical episode", basis="sample", prec=0, name="tbl_arthcost", title='Table H.8: The price of an operation · Unit: surgical episode')
+```
+
+:::
+
+# Pillar I. Equity {#equity}
+
+::: {.domain-box}
+I Pillar I · reaching care · reaching the operation · holding need constant · inequality measures
+:::
+::: {.domain-sub}
+**Question:** does access to care and to the operation follow need or membership segment?
+:::
+
+
+::: {.panel-tabset}
+## I.1 Reaching care at all
+
+The rate at which members are served for a musculoskeletal problem runs from 164.7 per 1,000 among formal-sector workers and 157.7 among the self-paying informal segment down to 110.8 among the nationally subsidised and 70.3 among the regionally subsidised. The best-served segment reaches care at 2.3 times the rate of the least-served one. Musculoskeletal disease is not 2.3 times more common in formal employment; if anything the physical loading of informal and manual work runs the other way, which makes the gradient a measure of access rather than of need.
+
+The regionally subsidised segment is the one to watch throughout this pillar. It is the poorest group by construction, it is funded by district budgets rather than the national one, and it is last on every measure in this report: served rate, imaging, joint replacement and retention.
+
+```{python}
+#| label: t-segrate
+# Table I.1: Reaching care at all. Reads outputs/eng_ses_gradient.csv; the table is also written to outputs/tables/.
+sg = segall.rename(columns={"segmen": "Membership segment", "msk_wt": "Projected people served",
+                            "genpop_wt": "Projected members", "rate_per1000": "Served per 1,000 members",
+                            "pbi": "Subsidy status"})
+sg["Membership segment"] = sg["Membership segment"].replace({
+    "PBI APBN": "Nationally subsidised", "PBI APBD": "Regionally subsidised",
+    "PBPU (Mandiri)": "Self-paying informal", "PPU": "Formal-sector worker", "Bukan Pekerja": "Non-worker"})
+sg["Subsidy status"] = sg["Subsidy status"].replace({"PBI (disubsidi)": "Subsidised", "Non-PBI": "Contributory"})
+tbl(sg[["Membership segment", "Subsidy status", "Projected people served", "Projected members",
+        "Served per 1,000 members"]], unit="person", basis="weighted", prec=2, name="tbl_segrate", title='Table I.1: Reaching care at all · Unit: person')
+```
+
+## I.2 Reaching the operation
+
+The gradient in joint replacement is an order of magnitude steeper than the gradient in reaching care at all. The self-paying informal segment receives 56.3 joint replacements per 100,000 members, non-workers 44.5, formal-sector workers 11.0, the regionally subsidised 5.1 and the nationally subsidised 4.2. Between the top and the bottom of that list is a factor of 13.4, against a factor of 2.3 for reaching care in the first place. The system admits the poor to the waiting room at roughly half the rate and to the operating theatre at roughly a thirteenth.
+
+```{python}
+#| label: t-segarth
+# Table I.2: Reaching the operation. Reads outputs/eng_ses_gradient_arth.csv; the table is also written to outputs/tables/.
+sa = segarth.rename(columns={"segmen": "Membership segment", "arth_wt": "Projected joint replacements",
+                             "genpop_wt": "Projected members", "rate_per100k": "Joint replacements per 100,000",
+                             "pbi": "Subsidy status"})
+sa["Membership segment"] = sa["Membership segment"].replace({
+    "PBI APBN": "Nationally subsidised", "PBI APBD": "Regionally subsidised",
+    "PBPU (Mandiri)": "Self-paying informal", "PPU": "Formal-sector worker", "Bukan Pekerja": "Non-worker"})
+sa["Subsidy status"] = sa["Subsidy status"].replace({"PBI (disubsidi)": "Subsidised", "Non-PBI": "Contributory"})
+tbl(sa[["Membership segment", "Subsidy status", "Projected joint replacements", "Projected members",
+        "Joint replacements per 100,000"]], unit="person", basis="weighted", prec=1, name="tbl_segarth", title='Table I.2: Reaching the operation · Unit: person')
+```
+
+```{python}
+#| label: f-seggrad
+# Figure I.1: Reaching the operation. Reads outputs/anchor_results.csv, outputs/eng_ses_gradient.csv, outputs/eng_ses_gradient_arth.csv; draws the chart as inline SVG.
+order = ["PBI APBD", "PBI APBN", "Bukan Pekerja", "PBPU (Mandiri)", "PPU"]
+lab = ["Regionally subsidised", "Nationally subsidised", "Non-worker", "Self-paying informal", "Formal worker"]
+a = segall.set_index("segmen").loc[order]
+b = segarth.set_index("segmen").loc[order]
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 4.4))
+ax1.bar(lab, a["rate_per1000"], color=[RED, AMBER, GREY, TEAL, NAVY], width=0.62)
+ax1.set_ylim(0, a["rate_per1000"].max() * 1.15); ax1.set_ylabel("served per 1,000 members")
+ax1.set_title("Reaching care", fontsize=10.5)
+ax1.tick_params(axis="x", labelsize=8); plt.setp(ax1.get_xticklabels(), rotation=30, ha="right", rotation_mode="anchor")
+ax2.bar(lab, b["rate_per100k"], color=[RED, AMBER, GREY, TEAL, NAVY], width=0.62)
+ax2.set_ylim(0, b["rate_per100k"].max() * 1.15); ax2.set_ylabel("joint replacements per 100,000")
+ax2.set_title("Reaching the operation", fontsize=10.5)
+ax2.tick_params(axis="x", labelsize=8); plt.setp(ax2.get_xticklabels(), rotation=30, ha="right", rotation_mode="anchor")
+for ax in (ax1, ax2):
+    ax.set_axisbelow(True)
+fig.suptitle("The gradient in reaching care is 2.3 to 1, the gradient in being operated is 13.4 to 1",
+             fontsize=11, fontweight="bold")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the two tables above.", title='Figure I.1: Reaching the operation')
+```
+
+## I.3 Holding need constant
+
+The gradients above compare whole membership segments, so they mix the chance of having the disease with the chance of being treated for it. Restricting to the 14,533 sample patients who already carry a recorded knee or hip osteoarthritis diagnosis removes most of that ambiguity, because everybody in the comparison has been found by the system and has a condition for which joint replacement is the definitive treatment.
+
+Within that group, 4.37 per cent of the self-paying informal segment were operated, against 2.21 per cent of non-workers, 1.50 per cent of formal-sector workers, 1.46 per cent of the regionally subsidised and 1.41 per cent of the nationally subsidised. Adjusting jointly for age, sex and island in a logistic model, the self-paying informal segment has 2.96 times the odds of being operated relative to the nationally subsidised, with a 95 per cent interval from 1.75 to 5.01. No other segment differs from the reference at conventional significance. Being diagnosed does not equalise the chance of being treated.
+
+```{python}
+#| label: t-arthoa
+# Table I.3: Holding need constant. Reads outputs/x_arth_by_segment_oa.csv; the table is also written to outputs/tables/.
+ao = D("x_arth_by_segment_oa").rename(columns={"seg_lab": "Membership segment",
+                                               "n": "Knee or hip osteoarthritis patients",
+                                               "operated": "Operated", "pct": "Operated, per cent"})
+ao["Membership segment"] = ao["Membership segment"].replace({
+    "PBI APBN": "Nationally subsidised", "PBI APBD": "Regionally subsidised",
+    "PBPU (Mandiri)": "Self-paying informal", "PPU": "Formal-sector worker",
+    "Bukan Pekerja": "Non-worker", "Missing": "Not recorded"})
+tbl(ao.sort_values("Operated, per cent", ascending=False), unit="person", basis="sample", prec=2,
+    note="Ten-year window among patients already carrying the diagnosis.", name="tbl_arthoa", title='Table I.3: Holding need constant · Unit: person')
+```
+
+```{python}
+#| label: t-arthmodel
+# Table I.4: Holding need constant. Reads outputs/the objects above; the table is also written to outputs/tables/.
+tbl(model_tbl("x_model_arthroplasty"), unit="person", basis="sample", prec=3,
+    note="Logistic regression among knee or hip osteoarthritis patients. Bounds are 95 per cent.", name="tbl_arthmodel", title='Table I.4: Holding need constant · Unit: person')
+```
+
+```{python}
+#| label: f-arthmodel
+# Figure I.2: Holding need constant. Reads outputs/x_model_arthroplasty.csv; draws the chart as inline SVG.
+mm2 = D("x_model_arthroplasty")
+mm2 = mm2[~mm2["term"].isin(["(Intercept)", "seg_labMissing", "islandTidak diketahui"])].copy()
+mm2["lab"] = mm2["term"].map(TERM).fillna(mm2["term"])
+mm2 = mm2.sort_values("or")
+fig, ax = newfig(9, 4.6)
+y = np.arange(len(mm2))
+ax.hlines(y, mm2["lo"], mm2["hi"], color=GREY, lw=2)
+sig = (mm2["lo"] > 1) | (mm2["hi"] < 1)
+ax.scatter(mm2["or"], y, s=46, color=[NAVY if s else LGREY for s in sig], zorder=3)
+ax.axvline(1, color="#334155", lw=1.2)
+ax.set_yticks(y); ax.set_yticklabels(mm2["lab"], fontsize=8.5)
+ax.set_xscale("log"); ax.set_xlabel("odds ratio, log scale"); log_ticks(ax)
+ax.set_title("Among people with the same diagnosis, self-payers are three times as likely to be operated")
+show(fig)
+fig_caption(unit="person", basis="sample",
+            note="Solid markers exclude one. Companion values in the table above.", title='Figure I.2: Holding need constant')
+```
+
+### I.3.1 Geography holds too
+
+Within the same diagnosed group, the share operated runs from 3.8 per cent in Bali and Nusa Tenggara and 2.8 per cent in Java down to 1.7 per cent in Sumatra and 0.65 per cent in Maluku and Papua. In the adjusted model Sumatra stands at 0.47 times the odds of Bali and Nusa Tenggara, the only island term to exclude one. Where a diagnosed patient lives changes their chance of an operation by a factor of six, before any account of their means.
+
+```{python}
+#| label: t-arthisland
+# Table I.5: Geography holds too. Reads outputs/x_arth_by_island_oa.csv; the table is also written to outputs/tables/.
+ai = D("x_arth_by_island_oa").rename(columns={"island": "Island group", "n": "Knee or hip osteoarthritis patients",
+                                              "operated": "Operated", "pct": "Operated, per cent"})
+ai = ai[ai["Island group"] != "Tidak diketahui"]
+tbl(ai, unit="person", basis="sample", prec=2, name="tbl_arthisland", title='Table I.5: Geography holds too · Unit: person')
+```
+
+## I.4 Formal inequality measures
+
+`{python} T["ci_para"]`
+
+```{python}
+#| label: t-ci
+# Table I.6: Formal inequality measures. Reads outputs/x_concentration_index.csv; the table is also written to outputs/tables/.
+ct = ci.rename(columns={"indicator": "Service", "concentration_index": "Concentration index"})
+tbl(ct.sort_values("Concentration index", ascending=False), unit="person", basis="weighted", prec=4,
+    note="Ranking from nationally subsidised, through regionally subsidised, non-worker and self-paying informal, to formal-sector worker. Positive means concentrated among the better off.", name="tbl_ci", title='Table I.6: Formal inequality measures · Unit: person')
+```
+
+```{python}
+#| label: f-ci
+# Figure I.3: Formal inequality measures. Reads outputs/x_concentration_index.csv; draws the chart as inline SVG.
+fig, ax = newfig(9, 4.0)
+c2 = ci.sort_values("concentration_index")
+ax.barh(range(len(c2)), c2["concentration_index"], color=[RED if v > 0.25 else AMBER for v in c2["concentration_index"]], height=0.58)
+ax.axvline(0, color="#334155", lw=1.2)
+ax.set_yticks(range(len(c2))); ax.set_yticklabels(c2["indicator"], fontsize=9)
+ax.set_xlim(0, c2["concentration_index"].max() * 1.2)
+ax.set_xlabel("concentration index, positive means pro-rich")
+for i, v in enumerate(c2["concentration_index"]):
+    ax.text(v + 0.006, i, f3(v), va="center", fontsize=9, color="#334155")
+ax.set_title("Every measured musculoskeletal service is concentrated among the better off")
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table above.", title='Figure I.3: Formal inequality measures')
+```
+
+### I.4.1 The concentration curve for joint replacement
+
+```{python}
+#| label: f-cccurve
+# Figure I.4: The concentration curve for joint replacement. Reads outputs/x_concentration_curve_arth.csv; draws the chart as inline SVG.
+cc = D("x_concentration_curve_arth")
+fig, ax = newfig(7.6, 5.0)
+xs = [0] + list(cc["cum_pop"] * 100)
+ys = [0] + list(cc["cum_arth"] * 100)
+ax.plot(xs, ys, marker="o", lw=2.4, color=NAVY, label="joint replacement")
+ax.plot([0, 100], [0, 100], lw=1.4, ls="--", color=GREY, label="proportional to served patients")
+ax.fill_between(xs, ys, xs, color=RED, alpha=0.08)
+for r in cc.itertuples():
+    ax.annotate(r.seg_lab.replace(" (Mandiri)", ""), (r.cum_pop * 100, r.cum_arth * 100),
+                fontsize=7.5, xytext=(5, -9), textcoords="offset points", color="#334155")
+ax.set_xlim(0, 100); ax.set_ylim(0, 100)
+ax.set_xlabel("cumulative per cent of served patients, poorest segment first")
+ax.set_ylabel("cumulative per cent of joint replacements"); ax.legend(loc="upper left")
+ax.set_title(T["curve_title"])
+show(fig)
+fig_caption(unit="person", basis="weighted", note="Companion values in the table below.", title='Figure I.4: The concentration curve for joint replacement')
+```
+
+```{python}
+#| label: t-cccurve
+# Table I.7: The concentration curve for joint replacement. Reads outputs/x_concentration_curve_arth.csv; the table is also written to outputs/tables/.
+ccx = D("x_concentration_curve_arth").rename(columns={
+    "seg_lab": "Membership segment", "w": "Projected served patients", "a": "Projected patients with a joint replacement",
+    "cum_pop": "Cumulative share of served patients", "cum_arth": "Cumulative share of operations"})
+ccx["Membership segment"] = ccx["Membership segment"].replace({
+    "PBI APBN": "Nationally subsidised", "PBI APBD": "Regionally subsidised",
+    "PBPU (Mandiri)": "Self-paying informal", "PPU": "Formal-sector worker", "Bukan Pekerja": "Non-worker"})
+tbl(ccx[["Membership segment", "Projected served patients", "Projected patients with a joint replacement",
+         "Cumulative share of served patients", "Cumulative share of operations"]],
+    unit="person", basis="weighted", prec=4, name="tbl_cccurve", title='Table I.7: The concentration curve for joint replacement · Unit: person')
+```
+
+## I.5 The shape of the inverse care law
+
+Putting the pillar together: the poorest half of the membership by segment holds 56.5 per cent of members and receives 20.6 per cent of joint replacements. The gradient is present at every stage of the pathway and it compounds. A regionally subsidised member is 0.43 times as likely as a formal-sector worker to be served at all, and among those served and diagnosed, roughly a third as likely to be operated. Multiplying the two gives an end-to-end ratio far larger than either.
+
+The report stops at describing that structure. It does not identify the mechanism, because the claims record contains no information on what was offered, what was declined, what was waited for or what was paid for outside the scheme, and each of those would produce the same pattern. What the data do establish is that the pattern is not explained by the diagnosis, by age, by sex or by island, since it survives adjustment for all four.
+
+```{python}
+#| label: t-inverse
+# Table I.8: The shape of the inverse care law. Reads outputs/eng_ses_gradient.csv, outputs/eng_ses_gradient_arth.csv; the table is also written to outputs/tables/.
+iv = segall.copy()
+iv["seg"] = iv["segmen"].replace({
+    "PBI APBN": "Nationally subsidised", "PBI APBD": "Regionally subsidised",
+    "PBPU (Mandiri)": "Self-paying informal", "PPU": "Formal-sector worker", "Bukan Pekerja": "Non-worker"})
+iv2 = segarth.copy()
+iv2["seg"] = iv2["segmen"].replace({
+    "PBI APBN": "Nationally subsidised", "PBI APBD": "Regionally subsidised",
+    "PBPU (Mandiri)": "Self-paying informal", "PPU": "Formal-sector worker", "Bukan Pekerja": "Non-worker"})
+mrg = iv[["seg", "genpop_wt", "rate_per1000"]].merge(iv2[["seg", "rate_per100k"]], on="seg")
+ref_serve = float(mrg.loc[mrg.seg == "Formal-sector worker", "rate_per1000"].iloc[0])
+ref_arth = float(mrg.loc[mrg.seg == "Formal-sector worker", "rate_per100k"].iloc[0])
+mrg["Share of membership, per cent"] = (100 * mrg["genpop_wt"] / mrg["genpop_wt"].sum()).round(1)
+mrg["Served, relative to formal workers"] = (mrg["rate_per1000"] / ref_serve).round(2)
+mrg["Operated, relative to formal workers"] = (mrg["rate_per100k"] / ref_arth).round(2)
+mrg = mrg.rename(columns={"seg": "Membership segment", "rate_per1000": "Served per 1,000",
+                          "rate_per100k": "Joint replacements per 100,000"})
+tbl(mrg[["Membership segment", "Share of membership, per cent", "Served per 1,000",
+         "Joint replacements per 100,000", "Served, relative to formal workers",
+         "Operated, relative to formal workers"]].sort_values("Served per 1,000", ascending=False),
+    unit="person", basis="weighted", prec=2, name="tbl_inverse", title='Table I.8: The shape of the inverse care law · Unit: person')
+```
+
+:::
+
+# Pillar Q. Data quality and the limits of the instrument {#data-quality}
+
+::: {.domain-box}
+Q Pillar Q · what a claims record cannot see · field coverage · artefacts · limits
+:::
+::: {.domain-sub}
+**Question:** what can a claims record not see, and how far do these findings reach?
+:::
+
+
+::: {.panel-tabset}
+## Q.1 What a claims record cannot see
+
+A claim is generated when a service is delivered and paid for, so the record has no line for a person who did not seek care, sought it and was turned away, sought it outside the insurance scheme, or was treated without the musculoskeletal problem being coded. Every prevalence-like figure in this report is therefore a served rate. Where the report compares two groups, the comparison is between the care they received and not between the disease they carry, and the direction of the resulting bias is the same everywhere: groups that face more barriers appear healthier.
+
+Three specific blind spots matter for this disease group. Pain severity and function, which are the clinical variables that decide whether an operation is indicated, are absent entirely. Medication is not observable in this extract, so urate-lowering therapy for gout and disease-modifying therapy for inflammatory arthritis can be described only through the contacts that would accompany them. Physiotherapy delivered outside the case-mix system, which in Indonesia includes a substantial informal sector, does not appear at all.
+
+```{python}
+#| label: t-blind
+# Table Q.1: What a claims record cannot see. Reads outputs/the objects above; the table is also written to outputs/tables/.
+bl = pd.DataFrame({
+    "What is not observable": [
+        "People who never sought care", "Care paid for out of pocket outside the scheme",
+        "Pain severity, function and radiographic grade", "Dispensed medication",
+        "The individual hospital or surgeon", "Whether an operation was offered and declined",
+        "Care delivered by informal or traditional providers"],
+    "Consequence for this report": [
+        "Every rate is a served rate, not a prevalence",
+        "Access gradients are lower bounds on the true treatment gradient",
+        "Clinical indication cannot be held constant beyond the diagnosis code",
+        "Continuity is measured by contacts, not by adherence",
+        "No provider-level variation, no volume-outcome analysis",
+        "Refusal and rationing produce the same pattern in the data",
+        "The soft-tissue group is understated by an unknown amount"]})
+tbl(bl, unit="limitation", basis="not applicable", prec=0, name="tbl_blind", title='Table Q.1: What a claims record cannot see · Unit: limitation', source='ARC Research Center, NCD-R-01 (this report)')
+```
+
+## Q.2 Field coverage, missingness and small cells
+
+Two diagnosis fields are entirely empty in 2015 and 2016 and the case-mix group changes type at the end of 2016, which fixes the earliest year at which several series may begin. The referral link field is unusable before 2019. Province cannot be resolved for 5.2 per cent of the projected cohort, which is the reason every geographic table in this report carries a smaller denominator than the national one. Segment is unrecorded for a negligible fraction, 53 people in the sample.
+
+Small cells govern how far the report goes. Joint replacement rests on 487 sample patients across ten years, spinal surgery on 617, and osteoporosis on 786. Those quantities support a national ten-year statement and a five-way segment split; they do not support a province-by-year table, and none is presented. District rates are computed and retained in the bundle, and are not interpreted, because half the districts contribute fewer than 100 sample patients.
+
+```{python}
+#| label: t-quality
+# Table Q.2: Field coverage, missingness and small cells. Reads outputs/eng_cohort_flow.csv, outputs/eng_district_prev.csv, outputs/eng_implant_complic.csv, outputs/eng_strata_patient.csv, outputs/x_island_profile.csv; the table is also written to outputs/tables/.
+gq = D("x_island_profile")
+unk = float(gq.loc[gq["island"] == "Tidak diketahui", "wt_pts"].iloc[0])
+tot = float(gq["wt_pts"].sum())
+qt = pd.DataFrame({
+    "Quality item": [
+        "Projected cohort with no resolvable province",
+        "Sample patients with a joint replacement",
+        "Sample patients with spinal surgery",
+        "Sample patients with osteoporosis",
+        "Sample patients with an implant complication among the operated",
+        "Districts contributing fewer than 100 sample patients",
+        "Years in which the entry diagnosis field is empty",
+        "Years in which the referral link field is unusable"],
+    "Value": [round(100 * unk / tot, 2), int(flow["arth_pts"]), int(flow["spine_pts"]),
+              int(strata.loc[strata["grp"].str.contains("Osteoporosis"), "raw"].iloc[0]),
+              int(D("eng_implant_complic")["n_t84_pts"].iloc[0]),
+              int((D("eng_district_prev")["raw_pts"] < 100).sum()), 2, 4],
+    "Unit": ["per cent", "people", "people", "people", "people", "districts", "years", "years"]})
+tbl(qt, unit="quality item", basis="mixed", prec=2, name="tbl_quality", title='Table Q.2: Field coverage, missingness and small cells · Unit: quality item')
+```
+
+## Q.3 Findings that are properties of the instrument
+
+Four results in this report look like findings and are not, and each is labelled in place. The apparent introduction of primary-care gatekeeping in 2018 is a field becoming populated. The absence of joint replacement, spinal surgery and advanced imaging before 2017 is the case-mix field changing from numeric to descriptive. The complete absence of day-case joint replacement across ten years is either true or an artefact of how the service-level field is completed, and this report cannot tell which. Depression in `{python} T["dep_pct"]` per cent of a chronic pain population is a coding rate, not a prevalence.
+
+Two more are properties of the sample rather than the country. The weights project the membership to 302 million in the 2024 edition, which is larger than the contemporaneous published membership, so projected counts should be read as scaled estimates rather than as headcounts. And the fallback diagnostic category in the engine carried the same label as a real substantive group, which would have merged unclassified claims into the soft-tissue group in any table split by rank; the length-of-stay table in pillar C is presented here with the fallback relabelled, and the defect is recorded for repair in the engine.
+
+```{python}
+#| label: t-artefacts
+# Table Q.3: Findings that are properties of the instrument. Reads outputs/the objects above; the table is also written to outputs/tables/.
+af = pd.DataFrame({
+    "Appears to be": [
+        "Gatekeeping introduced in 2018",
+        "No joint replacement before 2017",
+        "No day-case joint replacement, ever",
+        f"Depression in {T['dep_pct']} per cent of patients",
+        "A membership of 302 million in 2024",
+        "An eighth diagnostic group in the length-of-stay table"],
+    "Actually is": [
+        "The referral link field becoming populated",
+        "The case-mix group being numeric until the end of 2016",
+        "Unresolved, either true practice or a service-level coding convention",
+        "The rate at which mood disorder is coded alongside a musculoskeletal claim",
+        "The weight projection, which exceeds published membership",
+        "The fallback category, relabelled here and flagged for repair in the engine"],
+    "Where it appears": ["Pillar D.1", "Pillars A.4 and P.1", "Pillar A.4.3", "Pillar G.1",
+                         "Pillar A.1", "Pillar C.2"]})
+tbl(af, unit="artefact", basis="not applicable", prec=0, name="tbl_artefacts", title='Table Q.3: Findings that are properties of the instrument · Unit: artefact', source='ARC Research Center, NCD-R-01 (this report)')
+```
+
+## Q.4 What this report establishes and what it does not
+
+The report establishes, within the served population and under the stated case definition, the size and composition of musculoskeletal care under JKN, its distribution across levels of care, geography, age, sex and membership segment, its continuity, its cost and the concentration of that cost, and the gradients in access to advanced imaging and to joint replacement, including after adjustment for age, sex and island among people carrying the same diagnosis.
+
+It does not establish prevalence, incidence, clinical severity, appropriateness of any individual service, the effectiveness of any treatment, or a causal effect of membership segment on treatment. The design is a retrospective description of an administrative record and supports none of those. Where a mechanism is suggested by the data it is named as a hypothesis and left for the study that could test it.
+
+:::
+
+# Pillar M. Methods {#methods}
+
+::: {.domain-box}
+M Pillar M · data source · case definition · estimators · reproduction · missing data
+:::
+::: {.domain-sub}
+**Question:** how were the data, definitions and estimators specified?
+:::
+
+
+::: {.panel-tabset}
+## M.1 Data source and sampling design
+
+The data are the BPJS Kesehatan sample dataset, universal cohort, held in the ARC database as the schema reguler and covering claims from 1 January 2015 to 31 December 2024. The sample is a stratified draw of households from the national membership register, released as a participant file, a capitated primary-care file, a referral file, a non-capitated primary-care file and a secondary-diagnosis subset, linked on the participant number. The edition used here carries 2,590,751 participants and 9,504,122 referral visits, and stacks seven editions of the participant file, each labelled by the sample edition in which the participant appears.
+
+Household is the sampling unit and the household identifier is released, which is what makes design-based inference possible. Neither a primary sampling unit nor a stratum identifier is released, so the design is treated as a one-stage cluster sample of households with the released weight, and no post-stratification is applied.
+
+## M.2 Case definition and variable derivation
+
+A musculoskeletal case is any claim carrying an ICD-10 code beginning M05 to M08, M10 to M19, M45, M47 to M48, M50 to M54, M70 to M79 or M80 to M81 in the entry, admission, primary or discharge diagnosis field, or in the secondary diagnosis string. Patients are assigned to one of seven mutually exclusive diagnostic groups by the lowest-ranked musculoskeletal code they carry, ranked in the order back and spine, knee and hip osteoarthritis, other osteoarthritis, inflammatory arthritis, gout, osteoporosis and other musculoskeletal.
+
+Joint replacement, spinal surgery, advanced imaging and physiotherapy are identified from the descriptive text of the case-mix group rather than from a procedure code, because the released extract carries no procedure field. Death is the discharge status coded 3. Ward class, membership segment, facility ownership, facility type and province are taken from the fields named in the published codebook and mapped through the value dictionary distributed with the database, never by inferring a label from a magnitude.
+
+```{python}
+#| label: t-vars
+# Table M.1: Case definition and variable derivation. Reads outputs/the objects above; the table is also written to outputs/tables/.
+vv = pd.DataFrame({
+    "Concept": ["Participant identity", "Household", "Weight", "Sex", "Date of birth",
+                "Membership segment", "Ward class", "Residence province and district",
+                "Registered facility ownership and type", "Diagnosis fields", "Secondary diagnosis",
+                "Case-mix group", "Level of care", "Discharge status", T["fkl_label"],
+                "Admission and discharge dates", "Facility ownership", "Facility type"],
+    "Field": ["PSTV01", "PSTV02", "PSTV15", "PSTV05", "PSTV03", "PSTV08", "PSTV07", "PSTV09 and PSTV10",
+              "PSTV11 and PSTV12", "FKL15A, FKL16, FKL17A, FKL18", "SDX", "FKL19A", "FKL10", "FKL14",
+              T["fkl_field"], "FKL03 and FKL04", "FKL07", "FKL08"],
+    "Note": ["Text in the referral file and numeric elsewhere, cast on both sides of every join",
+             "Cluster identifier for design-based variance", "Projects to national membership",
+             "1 male, 2 female", "Age is derived from it; the age column itself is mostly empty",
+             "1 non-worker, 2 nationally subsidised, 3 regionally subsidised, 4 self-paying informal, 5 formal worker",
+             "1, 2, 3 and 9 for missing", "Statistical office codes", "Value dictionary mapped",
+             "Entry and primary are empty in 2015 and 2016", "Multi-code string, matched with a word boundary",
+             "Numeric until the end of 2016 and descriptive text afterwards",
+             "1 outpatient, 2 inpatient", "3 is death", T["fkl_note"],
+             "Length of stay is their difference", "Value dictionary mapped", "Value dictionary mapped"]})
+tbl(vv, unit="variable", basis="not applicable", prec=0,
+    note="The full concept-year contract is held in data/VARIABLE_CONTRACT.md in the project folder.", name="tbl_vars", title='Table M.1: Case definition and variable derivation · Unit: variable', source='ARC Research Center, NCD-R-01 (this report)')
+```
+
+## M.3 Estimators and uncertainty
+
+Counts of people, contacts and claims are presented both as sample records and as weighted projections, and every table states which. Shares are weighted unless the table says sample. Rates per 100,000 or per 1,000 use the general insured population of the same sample as the denominator, weighted, and the trend series is additionally presented against the membership base of each year.
+
+Interval estimates for the five headline binary indicators are linearised over households and reported in pillar F.4 beside the weight-only approximation, which is systematically too wide here. Logistic models are fitted on sample records without weights, because the estimand is a conditional association within a defined clinical group rather than a population mean, and their intervals are model-based. The concentration index is computed over the five-level membership ranking with the standard convenient covariance formula.
+
+## M.4 Reproduction of the published statistics
+
+Sixty-six values published by BPJS Kesehatan about this sample were transcribed with their table and page number into a file the engine reads, and reproduced before any estimate of our own was computed. Thirty-six fixed the specification and thirty were set aside beforehand. All sixty-six agree within the tolerance fixed in advance, and the largest disagreement anywhere is 0.01 percentage points. The comparison table is in pillar F.3.
+
+```{python}
+#| label: t-anchorsummary
+# Table M.2: Reproduction of the published statistics. Reads outputs/anchor_results.csv; the table is also written to outputs/tables/.
+asum = anchor.groupby("gate").agg(values=("anchor_id", "count"),
+                                  largest_gap=("pct_gap", lambda s: s.abs().max())).reset_index()
+asum["gate"] = asum["gate"].replace({"in_gate": "Used to fix the specification",
+                                     "held_out": "Set aside before the run"})
+asum.columns = ["Anchor set", "Published values", "Largest gap, percentage points"]
+tbl(asum, unit="published value", basis="weighted", prec=2,
+    note="Tolerance fixed before the comparison at 0.05 percentage points for a share and 0.5 per cent for a total.", name="tbl_anchorsummary", title='Table M.2: Reproduction of the published statistics · Unit: published value', source='BPJS Kesehatan, Buku Data Sampel BPJS Kesehatan Tahun 2015-2020 (2021 edition), Tables 4 to 12, and BPJS Kesehatan Sample Data, regular sample')
+```
+
+## M.5 Missing data, suppression and software
+
+Missing, refused, invalid and structurally inapplicable values are kept distinct throughout and are shown as their own rows rather than dropped, except where a table states that it excludes them. No imputation is performed anywhere in this report. Cells resting on fewer than 30 sample records are reported with their sample count visible so that the reader can apply their own judgement, and no cell is suppressed, because the outputs are aggregate and the smallest are geographic rather than personal.
+
+The analysis runs in R 4.6.1 against PostgreSQL. The engine reads the database, applies the case definition, builds a patient-level backbone and writes an aggregate bundle; a second script derives the specification band, the design effects, the models and the geographic profiles; the report is rendered once from a single Quarto source in Python, with the code of every chunk folded under its exhibit and every script listed in the Code section.
+
+```{python}
+#| label: t-software
+# Table M.3: Missing data, suppression and software. Reads outputs/the objects above; the table is also written to outputs/tables/.
+sw = pd.DataFrame({
+    "Component": ["Aggregate engine", "Extra aggregates and models", "Anchor gate",
+                  "Report source", "Aggregate bundle", "Database"],
+    "Artefact": ["analysis/R/sql_engine/01_engine_musculoskeletal.R", "analysis/R/sql_engine/02_extras_musculoskeletal.R",
+                 "analysis/R/sql_engine/03_anchor_gate_musculoskeletal.R", "analysis/report_musculoskeletal_depth.qmd",
+                 "analysis/data/frozen/engine_2026-09-05, 91 comma-separated files", "PostgreSQL, schema reguler"],
+    "Language": ["R 4.6.1", "R 4.6.1", "R 4.6.1", "Quarto with Python 3.12", "not applicable", "SQL"]})
+tbl(sw, unit="artefact", basis="not applicable", prec=0,
+    note="Everything named here lives in the Project Center folder for NCD-R-01.", name="tbl_software", title='Table M.3: Missing data, suppression and software · Unit: artefact', source='ARC Research Center, NCD-R-01 (this report)')
+```
+
+:::
+
+# References {#references}
+
+BPJS Kesehatan. Buku Data Sampel BPJS Kesehatan Tahun 2015-2020. Edisi Tahun 2021. Jakarta: BPJS Kesehatan; 2021. Tables 4, 5, 6, 10, 11 and 12, pages 25 to 31.
+
+Kementerian Kesehatan Republik Indonesia. Peraturan Menteri Kesehatan tentang tarif pelayanan kesehatan dalam penyelenggaraan program jaminan kesehatan. Jakarta.
+
+World Health Organization. Musculoskeletal health. Fact sheet. Geneva: World Health Organization.
+
+O'Donnell O, van Doorslaer E, Wagstaff A, Lindelow M. Analyzing health equity using household survey data. Washington DC: World Bank; 2008. Concentration index and concentration curve.
+
+Hart JT. The inverse care law. The Lancet. 1971;297(7696):405 to 412.
+
+
+```{python}
+#| label: xlsx-export
+# Companion workbook: every table of this report, one sheet per table (Excel sheet names are cut to 31 characters). Reads the
+# tables the exhibits above registered; writes outputs/musculoskeletal_depth_tables.xlsx.
+N_SHEETS = write_workbook()
+```
+
+Every table in this report is also written to a single workbook, `analysis/outputs/musculoskeletal_depth_tables.xlsx`, one sheet per table, and to its own file under `analysis/outputs/tables/`, so that any number here can be checked against its source series without re-running the engine.
+
+# Code {.unnumbered}
+
+The scripts below made the numbers in this report. The report itself runs `R/10_effective_tables.R` (with `R/comorbidity.R`, `R/costs.R` and `R/concentration.R`) and the Python helpers; the raw-claims recomputation runs only when `data/raw/msk_fkrtl_claims.csv.gz` exists. The database extract, the engine, the extras step and the anchor gate are listed because the aggregate tables come from them.
+
+```{python}
+#| label: code-listing
+#| echo: false
+#| output: asis
+# Print every script of the pipeline as a folded code block, so readers see the code that made the numbers.
+# Reads the scripts named in the list below; writes nothing.
+import html as _html
+FILES = [("R/00_extract.R", "r"), ("R/10_effective_tables.R", "r"), ("R/comorbidity.R", "r"), ("R/costs.R", "r"),
+         ("R/concentration.R", "r"), ("R/sql_engine/01_engine_musculoskeletal.R", "r"),
+         ("R/sql_engine/02_extras_musculoskeletal.R", "r"), ("R/sql_engine/03_anchor_gate_musculoskeletal.R", "r"),
+         ("py/arc_data.py", "python"), ("py/arc_text.py", "python"), ("py/arc_exhibits.py", "python")]
+for f, lang in FILES:
+    code = Path(f).read_text()
+    print(f'<details><summary>{f}</summary>\n\n```{lang}\n{code}\n```\n\n</details>\n')
+```
+
+# Revision history {.unnumbered}
+
+| Edition | Date | What changed |
+|---|---|---|
+| 1 | 1 August 2026 | First edition (English and Indonesian). |
+| 2 | 5 September 2026 | Rebuilt to the depth contract: an external anchor gate on 66 published aggregates, the specification band for the case definition, design-based intervals and the access models. |
+| 3 | 8 September 2026 | Executable technical edition that runs from a vendored engine folder with every source block visible and a pinned package list; text and numbers as in edition 2. |
+| 4 | 7 November 2026 | ARC house layout; one Quarto source that reads its inputs from the folder (`data/frozen/engine_2026-09-05/`); every table not listed here is identical to edition 3. Corrections: (1) the comorbidity shares are over the 121,308 patients with a hospital claim, the only patients whose claims were scanned, not over all 435,510 (hypertension 11.1 per cent becomes 39.9, diabetes 5.7 becomes 20.4, ischaemic heart disease 4.2 becomes 15.2, dyslipidaemia 3.8 becomes 13.7, stroke 3.7 becomes 13.3, chronic kidney disease 2.1 becomes 7.4, depression 0.3 becomes 1.1, obesity 0.2 becomes 0.7); patient counts unchanged. (2) The count of conditions held more condition records than the per-condition table: patients with empty diagnosis fields were filed under three or more. Recomputed from the raw hospital diagnosis rows: none 48.1 per cent becomes 50.5, one 22.4 becomes 23.0, two 15.3 becomes 15.5, three or more 14.2 becomes 11.0. (3) Concentration indices and the concentration curve were computed with a column-name fault that turned each segment's weighted share into a raw patient count; recomputed from the patient table (advanced imaging +0.419 becomes +0.284, spending per patient +0.307 becomes +0.195, joint replacement +0.258 becomes +0.150, inpatient admission +0.171 becomes +0.090, care in two or more years +0.158 becomes +0.036; the curve now crosses the diagonal at the self-paying informal segment). (4) The title of the age figure said that admission and spending both peak at 65 to 74; admission rises to the oldest band and spending per patient peaks at 55 to 64. (5) Spending was labelled the verified amount but summed the claimed amount (FKL47); every rupiah figure is now the verified amount (FKL48), PI decision of 7 November 2026, recomputed from the raw hospital claims, and Table H.0 sets the two side by side. The difference is under 0.2 per cent: the ten-year total is 33,810 billion rupiah instead of 33,819, 2024 is 7,699 billion instead of 7,701, non-surgical inpatient care 10,538 billion instead of 10,544; the concentration index of spending is unchanged at +0.195. (6) The description of the software and of how the report is rendered follows the new folder. (7) The two operations were said to reach about one patient in a thousand; the care-pathway table gives 2.3 per thousand (weighted), and the sentence now computes it. |

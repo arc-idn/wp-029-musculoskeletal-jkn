@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this paper, its code or its tables, please cite the working paper as below."
+type: software
+title: "Musculoskeletal Care Under Indonesia’s National Health Insurance"
+version: "1"
+date-released: 2026-11-29
+url: "https://arcinstitute.or.id/working-papers/29/"
+repository-code: "https://github.com/arc-idn/wp-029-musculoskeletal-jkn"
+license:
+  - CC-BY-4.0
+  - MIT
+authors:
+  - name: "ARC Research Center, Non-Communicable Diseases"
+abstract: "Musculoskeletal conditions are the largest group of conditions that would benefit from rehabilitation worldwide, and low back pain affected an estimated 619 million people in 2020 (Cieza et al., 2020; Ferreira et al., 2023). The national health insurance scheme, Jaminan Kesehatan Nasional (JKN), covers most of the Indonesian population. Little is known from JKN claims about how many people the scheme serves for musculoskeletal disease, at which level of care, how much joint replacement, spinal surgery and imaging reaches patients, what care costs or whether access is equal between members. The analysis describes musculoskeletal care in JKN claims from 2015 to 2024. Eight questions covered the size and trend of the served population, profile and geography, pathway, operations and imaging, continuity and outcomes, comorbidity, cost and inequality."
+keywords:
+  - "JKN Services"
+  - "joint replacement"
+  - "arthroplasty"
+  - "osteoporosis"
+  - "rheumatoid arthritis"
+  - "low-value imaging"
+  - "inverse care law"
+  - "referral pathway"
+preferred-citation:
+  type: report
+  title: "Musculoskeletal Care Under Indonesia’s National Health Insurance"
+  authors:
+    - name: "ARC Research Center, Non-Communicable Diseases"
+  institution:
+    name: "ARC Institute"
+  collection-title: "ARC Working Papers"
+  number: "29"
+  volume: 1
+  issue: "2"
+  version: "1"
+  year: 2026
+  month: 11
+  date-published: 2026-11-29
+  url: "https://arcinstitute.or.id/working-papers/29/"
+  license: CC-BY-4.0

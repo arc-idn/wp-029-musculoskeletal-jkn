@@ -1,0 +1,111 @@
+---
+title: "Musculoskeletal Care Under Indonesia's National Health Insurance"
+subtitle: "Who is served, where the care happens, how much surgery and imaging reach patients, what the care costs and whether access is equal, 2015-2024"
+author: "ARC Research Center, Non-Communicable Diseases"
+date: "2026-11-26"
+date-format: "D MMMM YYYY"
+pagetitle: "Musculoskeletal care under JKN | ARC Institute"
+---
+
+```{=html}
+<!--
+==============================================================================
+Musculoskeletal care under Indonesia's National Health Insurance (JKN), 2015-2024  (canonical paper, English)
+
+HOW TO RUN IN RSTUDIO
+  1. Open NCD-R-01.Rproj (in the parent folder) in RStudio.
+  2. Open this file, analysis/report_musculoskeletal_EN.qmd, and press Render (or run quarto render report_musculoskeletal_EN.qmd in the analysis
+     folder). Output: analysis/report_musculoskeletal_EN.html. The numbers behind every exhibit go to analysis/outputs/tables/, one workbook of
+     them to analysis/outputs/musculoskeletal_report_tables.xlsx, and the register of every number in the text to analysis/outputs/_numbers.csv.
+     The render takes about two to three minutes and needs no database and no password.
+  The paper starts from the 91 aggregate tables of the engine run of 5 September 2026 (data/frozen/engine_2026-09-05/) and from the hospital
+  claims of the 121,308 patients with a hospital claim in data/raw/ (written once by R/00_extract.R, which needs database read access and is run by
+  an authorised person). The render checks the raw claims against the engine before it uses them.
+
+FLOW
+  data/frozen/engine_2026-09-05/*.csv           the 91 aggregate tables the engine wrote
+  musculoskeletal_jkn_aggregates.rds            the bundle of the same run, with the patient table; stays in analysis/ because the paper-build
+                                                script reads it from there
+  data/raw/msk_fkrtl_claims.csv.gz              hospital claims of the case patients with FKL47 and FKL48, from R/00_extract.R
+  R/02_setup.R                                  packages, options, ARC style (R/arc_style.R)
+  R/03_load.R                                   runs R/10_effective_tables.R (tables the paper reads, comorbidity and cost from the raw claims,
+                                                checked against the engine), reads list E, English labels
+  R/04_house.R                                  chart colours, chart theme, helpers that write the numbers behind every exhibit
+  R/05_text_helpers.R, R/06_numbers.R           number register of the text
+  R/07_figures.R, R/08_tables.R                 every figure and every table
+  R/09_workbook.R, R/11_revisions.R             companion workbook; rows of the revision history
+  sections/*.qmd                                the chapters of the paper
+  references.bib, R/apa.csl                     the sources and their style
+  geo/                                          province boundaries for the maps
+  R/sql_engine/                                 the database engine and the anchor gate that wrote the aggregate tables (kept for the record)
+  outputs/                                      everything the render writes
+==============================================================================
+-->
+```
+
+```{r}
+#| label: setup
+#| include: false
+# Setup of the render: stops unless the render runs in the analysis folder (Quarto runs the chunks of a document in the folder of the
+# document), then runs the steps of the paper in order. Reads musculoskeletal_jkn_aggregates.rds, data/frozen/, data/raw/ and geo/; writes outputs/.
+stopifnot(file.exists("report_musculoskeletal_EN.qmd"))
+source(file.path("R", "02_setup.R"))          # step 2: packages, options, ARC style
+source(file.path("R", "03_load.R"))           # step 3: effective tables from the frozen tables and the raw claims, list E, English labels
+source(file.path("R", "04_house.R"))          # step 4: chart colours, chart theme, helpers of the exhibits
+source(file.path("R", "05_text_helpers.R"))   # step 5: number register, table helper, run information
+source(file.path("R", "06_numbers.R"))        # step 6: every number quoted in the text, registered once
+source(file.path("R", "07_figures.R"))        # step 7: figures
+source(file.path("R", "08_tables.R"))         # step 8: tables
+source(file.path("R", "09_workbook.R"))       # step 9: companion workbook
+knitr::opts_chunk$set(dev = "svglite", fig.ext = "svg", fig.align = "center", out.width = "100%")   # vector figures
+```
+
+::: {.edition-line}
+**Edition 7, 26 November 2026.**
+
+**Author and analysis:** ARC Research Center, Non-Communicable Diseases.
+:::
+
+# Abstract {.unnumbered}
+
+**Background.** Musculoskeletal conditions are the largest group of conditions that would benefit from rehabilitation worldwide, and low back pain affected an estimated `r N$lbp_cases$text` people in `r N$lbp_year$text` [@cieza2020; @ferreira2023]. The national health insurance scheme, *Jaminan Kesehatan Nasional* (JKN), covers most of the Indonesian population. Little is known from JKN claims about how many people the scheme serves for musculoskeletal disease, at which level of care, how much joint replacement, spinal surgery and imaging reaches patients, what care costs or whether access is equal between members. The analysis describes musculoskeletal care in JKN claims from 2015 to 2024. Eight questions covered the size and trend of the served population, profile and geography, pathway, operations and imaging, continuity and outcomes, comorbidity, cost and inequality.
+
+**Methods.** The analysis used the regular sample of the BPJS Kesehatan Sample Data, about one per cent of members, weighted for national projections. A patient was a member with at least one primary-care or hospital claim carrying an ICD-10 code of M05 to M08, M10 to M19, M45, M47, M48, M50 to M54, M70 to M79 or M80 and M81. The cohort included `r N$n_cohort$text` patients among `r N$n_member$text` members. Measures covered people served per 100,000 members, the level of care reached, joint replacement, spinal surgery, advanced imaging for low back pain, continuity of care, comorbidity among `r N$n_hosp$text` patients with a hospital claim, spending on the verified amount, and inequality between membership segments, assessed with rates, logistic models and the concentration index. An anchor gate compared the sample with `r N$anc_n$text` published values. The descriptive analysis reads the exhibits against seven hypotheses in the framework.
+
+**Findings.** The projected number of people served rose from `r N$w15$text` in 2015 to `r N$w24$text` in 2024, and the served rate rose from `r N$rate15$text` to `r N$rate24$text` per 100,000 members. Of the patients, `r N$share_fktp_only$text` were seen in primary care only, `r N$share_both$text` at both levels and `r N$share_rtl_only$text` at referral level only. Joint replacement and spinal surgery reached `r N$op_per_thousand$text` patients per thousand. No joint replacement was recorded as a day case, and `r N$lbp_early_pct$text` of patients with back pain were imaged by MRI or CT within 42 days of the first diagnosis. Spending on the verified amount rose from IDR `r N$sp15$text` billion in 2015 to IDR `r N$sp24$text` billion in 2024. Back and spine disorders represented `r N$cost_back$text` of spending while accounting for `r N$pat_back$text` of patients. The top ten per cent of patients accounted for `r N$top10$text` of spending. The served rate differed `r N$sv_ratio$text`-fold between the highest and the lowest membership segment, and the joint replacement rate differed `r N$sa_ratio$text`-fold. Among patients with knee and hip osteoarthritis, the odds of an operation were `r N$oa_or$text` times higher in the self-paying informal segment than in the nationally subsidised segment. All five concentration indices were positive, from `r N$ci_multi$text` for care in a second year to `r N$ci_img$text` for advanced imaging.
+
+**Interpretation.** **JKN claims show a rapidly growing number of people served for musculoskeletal disease, most people are seen in primary care only, and access to operations and imaging is concentrated among better-off members.** The served rate is a floor under the disease, because people who do not seek care or whose diagnosis is not coded are absent. More patients and more contacts per patient explain almost all spending growth, with little from the price of a contact. Continuity is low for gout and inflammatory arthritis. The claims hold no record of medicines, so the claims cannot say whether patients who stop appearing in the records are treated elsewhere. The gradient between membership segments persists among patients with the same recorded diagnosis, and the claims do not identify the mechanism. The projected levels are estimates scaled from the sample. Monitoring the share of back pain patients imaged early, the joint replacement rate by province and segment, the primary-care link of referral claims, the continuity of gout and inflammatory arthritis patients and the concentration of spending would draw on existing claims data.
+
+**Keywords:** musculoskeletal disease; low back pain; osteoarthritis; joint replacement; national health insurance; claims data; health care costs; health inequality; Indonesia; JKN
+
+{{< include sections/p01_introduction.qmd >}}
+
+{{< include sections/p02_framework.qmd >}}
+
+{{< include sections/p03_data.qmd >}}
+
+{{< include sections/p05_methods.qmd >}}
+
+{{< include sections/p06_results.qmd >}}
+
+{{< include sections/p08_discussion.qmd >}}
+
+{{< include sections/p09_data_required.qmd >}}
+
+{{< include sections/p11_answers.qmd >}}
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+{{< include sections/p10_appendix.qmd >}}
+
+```{r}
+#| label: write-outputs
+#| include: false
+# Closing steps: the register of every number quoted in the text (outputs/_numbers.csv) and the companion workbook
+# (outputs/musculoskeletal_report_tables.xlsx).
+write_numbers()
+write_workbook()
+```
